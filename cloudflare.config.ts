@@ -8,6 +8,12 @@ export default defineConfig(({ mode }) => ({
     compatibilityDate: "2026-12-17",
     workersDev: true,
     previewUrls: false,
+    observability: {
+      redactQueryString: true,
+      logs: { enabled: true },
+      traces: { enabled: true },
+      issues: { enabled: true },
+    },
     ...(mode === "development" && { access: { dev: { aud: "dev" } } }),
     exports: {
       Latest: exports.durableObject({ storage: "sqlite" }),

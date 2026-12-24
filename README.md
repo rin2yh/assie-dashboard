@@ -21,6 +21,8 @@ assie の見張り（`assie watch`）が 1 分ごとに送る状態のうち、�
 3. Zero Trust の Service credentials でサービストークンを作り、2 の Access アプリケーションに、そのトークンを許す Service Auth のポリシーを足す。
 4. assie の README の「様子を画面で見る」に沿って、トークンと画面の URL を見張りに渡す。
 
+画面が動かないときは、ダッシュボードの Worker の Observability で、ログ・トレース・エラーを見られます。設定は `cloudflare.config.ts` にあります。ダッシュボードで変えても、次のデプロイで戻ります。
+
 ## 開発
 
 道具は `mise install` で揃います。クローン後に `git config --local core.hooksPath .githooks` を設定してください。コミット前に lint、push 前にテストとビルドが動きます。

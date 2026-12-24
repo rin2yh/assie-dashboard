@@ -49,4 +49,7 @@ function client(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [client(), cloudflare()] });
+export default defineConfig({
+  build: { sourcemap: true },
+  plugins: [client(), cloudflare()],
+});
