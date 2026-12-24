@@ -8,12 +8,14 @@ assie の見張り（`assie watch`）が 1 分ごとに送る状態のうち、�
 
 1. このリポジトリを fork し、Cloudflare のダッシュボードの Workers & Pages で、Workers Builds につなぐ。以後は main が変わるたびに、Cloudflare がビルドしてデプロイする。
 
-   | 項目           | 値                                     |
-   | -------------- | -------------------------------------- |
-   | Worker の名前  | `assie-dashboard`                      |
-   | 本番のブランチ | `main`（ほかのブランチのビルドは切る） |
-   | Build command  | `npx cf build`                         |
-   | Deploy command | `npx cf deploy --prebuilt`             |
+   | 項目             | 値                                                                                 |
+   | ---------------- | ---------------------------------------------------------------------------------- |
+   | Worker の名前    | `assie-dashboard`                                                                  |
+   | 本番のブランチ   | `main`（ほかのブランチのビルドは切る）                                             |
+   | Build command    | `npx cf build`                                                                     |
+   | Deploy command   | `npx cf deploy --prebuilt`                                                         |
+   | API トークン     | 「新しいトークンを作成する」（初めはほかの Worker のものが選ばれていることがある） |
+   | ビルドキャッシュ | 有効                                                                               |
 
 2. Worker `assie-dashboard` の Access のタブで、すべての通信に Access を付け、許可するメールアドレスを自分だけにする。付けるまで、画面は 403 を返す。
 3. Zero Trust の Service credentials でサービストークンを作り、2 の Access アプリケーションに、そのトークンを許す Service Auth のポリシーを足す。
