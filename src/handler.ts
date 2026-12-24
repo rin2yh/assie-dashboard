@@ -4,7 +4,7 @@ import { type Entry, parseReport, type Snapshot } from "./report";
 const MAX_BODY = 32 * 1024;
 
 const COMMON = {
-  "Cache-Control": "no-store",
+  "Cache-Control": "no-store, no-transform",
   "X-Content-Type-Options": "nosniff",
 };
 
