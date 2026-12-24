@@ -6,7 +6,8 @@ export default defineConfig(({ mode }) => ({
     name: "assie-dashboard",
     entrypoint,
     compatibilityDate: "2026-12-17",
-    workersDev: true,
+    domains: ["assie-dashboard.rin2yh.com"],
+    workersDev: false,
     previewUrls: false,
     observability: {
       redactQueryString: true,

@@ -6,7 +6,8 @@ assie の見張り（`assie watch`）が 1 分ごとに送る状態のうち、�
 
 ## 自分の Cloudflare に載せる
 
-1. このリポジトリを fork し、Cloudflare のダッシュボードの Workers & Pages で、Workers Builds につなぐ。以後は main が変わるたびに、Cloudflare がビルドしてデプロイする。
+1. このリポジトリを fork し、`cloudflare.config.ts` の `domains` を自分のドメインに変える。ドメインがなければ、`domains` を消して `workersDev` を `true` にする。
+2. Cloudflare のダッシュボードの Workers & Pages で、Workers Builds につなぐ。以後は main が変わるたびに、Cloudflare がビルドしてデプロイする。
 
    | 項目             | 値                                                                                 |
    | ---------------- | ---------------------------------------------------------------------------------- |
@@ -17,9 +18,9 @@ assie の見張り（`assie watch`）が 1 分ごとに送る状態のうち、�
    | API トークン     | 「新しいトークンを作成する」（初めはほかの Worker のものが選ばれていることがある） |
    | ビルドキャッシュ | 有効                                                                               |
 
-2. Worker `assie-dashboard` の Access のタブで、すべての通信に Access を付け、許可するメールアドレスを自分だけにする。付けるまで、画面は 403 を返す。
-3. Zero Trust の Service credentials でサービストークンを作り、2 の Access アプリケーションに、そのトークンを許す Service Auth のポリシーを足す。
-4. assie の README の「様子を画面で見る」に沿って、トークンと画面の URL を見張りに渡す。
+3. Worker `assie-dashboard` の Access のタブで、すべての通信に Access を付け、許可するメールアドレスを自分だけにする。付けるまで、画面は 403 を返す。
+4. Zero Trust の Service credentials でサービストークンを作り、3 の Access アプリケーションに、そのトークンを許す Service Auth のポリシーを足す。
+5. assie の README の「様子を画面で見る」に沿って、トークンと画面の URL を見張りに渡す。
 
 画面が動かないときは、ダッシュボードの Worker の Observability で、ログ・トレース・エラーを見られます。設定は `cloudflare.config.ts` にあります。ダッシュボードで変えても、次のデプロイで戻ります。
 
