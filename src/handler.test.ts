@@ -62,9 +62,9 @@ test("送られた状態を出す", async () => {
     "切り替え待ち",
     "12/24 19:12 起動",
     "切り替え待ち 12/24 20:00",
-    "<dd>1</dd>",
-    "<dd>2</dd>",
-    "<dd>3</dd>",
+    ">1</dd>",
+    ">2</dd>",
+    ">3</dd>",
     "12/24 18:30",
     "reflect",
   ]) {
@@ -73,9 +73,9 @@ test("送られた状態を出す", async () => {
 });
 
 test("報告が途切れたら、動作中とは出さない", async () => {
-  expect(await shown(REPORT, 3 * 60000)).toContain('state good">動作中');
+  expect(await shown(REPORT, 3 * 60000)).toContain('">動作中</div>');
   const html = await shown(REPORT, 3 * 60000 + 1);
-  expect(html).toContain('state quiet">状態不明');
+  expect(html).toContain('">状態不明</div>');
   expect(html).toContain("報告がありません（最後は動作中）");
   expect(html).toContain("3 分前");
 });
@@ -125,8 +125,8 @@ test("報告がまだなければ、そう出す", async () => {
 
 const nodes = async (deploy?: object, state = "up", later = 0) => {
   const html = await shown({ ...REPORT, state, health: { ...REPORT.health, deploy } }, later);
-  const list = html.match(/class="diagram"><ul>(.*?)<\/ul>/)?.[1] ?? "";
-  return [...list.matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1]);
+  const list = html.match(/プロセス<\/h2><div[^>]*><ul>(.*?)<\/ul>/)?.[1] ?? "";
+  return [...list.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1]);
 };
 
 const lost = (watch: string, worker: string) => [

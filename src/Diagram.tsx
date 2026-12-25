@@ -14,7 +14,10 @@ import {
   useViewportStore,
 } from "@xyflow/react";
 import { useMemo, useSyncExternalStore } from "react";
+import { css, cx } from "../styled-system/css";
+import { token } from "../styled-system/tokens";
 import type { Look, Process } from "./processes";
+import { toned } from "./tone";
 
 const RADIUS = 28;
 const SIZE = RADIUS * 2;
@@ -31,47 +34,80 @@ type LinkEdge = Edge<{ look: Look }, "link">;
 
 const subscribe = () => () => {};
 const short = (v: string) => (v.length > 9 ? `${v.slice(0, 8)}…` : v);
-const tone = (look: Look) => `${look.tone}${look.flows ? " live" : ""}`;
 const summary = ({ name, version, look, note }: Process) =>
   [name, version, look.label, note].filter(Boolean).join(" ");
 
 function Eye() {
   return (
     <>
-      <path className="eye" d="M-13 0Q0 -14 13 0Q0 14 -13 0Z" />
-      <circle className="pupil" r="4" />
+      <path
+        className={css({
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "2",
+          strokeLinejoin: "round",
+        })}
+        d="M-13 0Q0 -14 13 0Q0 14 -13 0Z"
+      />
+      <circle className={css({ fill: "currentColor" })} r="4" />
     </>
   );
 }
 
 function Circle({ data: { process } }: NodeProps<ProcessNode>) {
   const { name, version, look, note } = process;
+  const lost = look.tone === "quiet" || look.tone === "bad";
   return (
     <>
       <Handle type="target" position={Position.Left} />
       <svg
-        className={`node ${tone(look)}`}
+        className={cx(
+          toned({ tone: look.tone }),
+          css({
+            display: "block",
+            overflow: "visible",
+            fontSize: "11px",
+            textAnchor: "middle",
+            animation: "enter 0.9s ease-in-out",
+          }),
+        )}
         width={SIZE}
         height={SIZE}
         viewBox={`${-RADIUS} ${-RADIUS} ${SIZE} ${SIZE}`}
       >
         <title>{summary(process)}</title>
-        <circle className="halo" r={RADIUS} />
-        <circle className="ring" r={RADIUS} />
+        <circle
+          className={css({
+            fill: "currentColor",
+            opacity: "0.12",
+            transform: "scale(1.2)",
+            animation: look.flows ? "pulse 2.4s ease-in-out infinite" : undefined,
+          })}
+          r={RADIUS}
+        />
+        <circle
+          className={css({
+            fill: "card",
+            stroke: "currentColor",
+            strokeWidth: "3",
+            strokeDasharray: lost ? "5 4" : undefined,
+          })}
+          r={RADIUS}
+        />
         {version === undefined ? (
           <Eye />
         ) : (
-          <text className="version" y={4}>
+          <text className={css({ fill: "text", fontSize: "12px", fontWeight: "700" })} y={4}>
             {short(version)}
           </text>
         )}
-        <text className="name" y={43}>
+        <text className={css({ fill: "text", fontWeight: "600" })} y={43}>
           {name}
         </text>
-        <text className="label" y={57}>
+        <text className={css({ fill: "currentColor", fontWeight: "600" })} y={57}>
           {look.label}
         </text>
-        <text className="note" y={70}>
+        <text className={css({ fill: "sub", fontSize: "9.5px" })} y={70}>
           {note}
         </text>
       </svg>
@@ -80,12 +116,44 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
   );
 }
 
+const stroke = css({
+  fill: "none",
+  stroke: "currentColor",
+  strokeLinecap: "round",
+  '@supports (d: path("M0 0"))': { transition: "d 0.9s ease-in-out" },
+});
+
 function Link({ data, markerEnd, ...ends }: EdgeProps<LinkEdge>) {
   const [path] = getBezierPath(ends);
+  if (!data) return null;
+  const { tone, flows } = data.look;
   return (
-    <g className={`edge ${data ? tone(data.look) : ""}`}>
-      <path className="line" d={path} markerEnd={markerEnd} />
-      <path className="flow" d={path} />
+    <g className={cx(toned({ tone }), css({ animation: "appear 0.9s ease-in-out" }))}>
+      <path
+        className={cx(
+          stroke,
+          css({
+            strokeWidth: "2",
+            strokeOpacity: flows ? "0.35" : "0.8",
+            strokeDasharray: flows ? undefined : "2 6",
+          }),
+        )}
+        d={path}
+        markerEnd={markerEnd}
+      />
+      {flows && (
+        <path
+          className={cx(
+            stroke,
+            css({
+              strokeWidth: "4",
+              strokeDasharray: "0.1 17.9",
+              animation: "flow 1.1s linear infinite",
+            }),
+          )}
+          d={path}
+        />
+      )}
     </g>
   );
 }
@@ -117,7 +185,7 @@ export function toEdges(list: Process[]): LinkEdge[] {
           data: { look: link.look },
           markerEnd: {
             type: MarkerType.Arrow,
-            color: `var(--${link.look.tone})`,
+            color: token.var(`colors.${link.look.tone}`),
             strokeWidth: 1.6,
           },
         }
@@ -133,6 +201,15 @@ function Flow({ list }: { list: Process[] }) {
   return (
     <ReactFlow
       aria-label="プロセスのつながり"
+      className={css({
+        "--xy-background-color": "{colors.bg}",
+        "--xy-background-pattern-color": "{colors.line}",
+        borderRadius: "0.5rem",
+        "& .react-flow__handle": { visibility: "hidden" },
+        '@supports (d: path("M0 0"))': {
+          "& .react-flow__node": { transition: "transform 0.9s ease-in-out" },
+        },
+      })}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
@@ -162,7 +239,9 @@ function List({ list }: { list: Process[] }) {
   return (
     <ul>
       {list.map((process) => (
-        <li key={process.id}>{summary(process)}</li>
+        <li key={process.id} className={css({ py: "0.25rem", overflowWrap: "anywhere" })}>
+          {summary(process)}
+        </li>
       ))}
     </ul>
   );
@@ -175,7 +254,12 @@ export function Diagram({ list }: { list: Process[] }) {
     () => false,
   );
   return (
-    <div className="diagram">
+    <div
+      className={css({
+        aspectRatio: "320 / 228",
+        _motionReduce: { "& *": { animation: "none!", transition: "none!" } },
+      })}
+    >
       {hydrated ? (
         <ReactFlowProvider>
           <Flow list={list} />

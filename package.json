@@ -2,6 +2,9 @@
   "name": "assie-dashboard",
   "private": true,
   "type": "module",
+  "scripts": {
+    "prepare": "panda codegen"
+  },
   "dependencies": {
     "@xyflow/react": "13.1.0",
     "hono": "5.0.5",
@@ -12,6 +15,9 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.2.3",
+    "@pandacss/dev": "2.8.0",
+    "@pandacss/preset-base": "2.8.0",
+    "@pandacss/vite": "2.8.0",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "cf": "1.4.0",

@@ -1,4 +1,3 @@
-import "@xyflow/react/dist/style.css";
 import { hydrateRoot } from "react-dom/client";
 import { App } from "./App";
 import type { Snapshot } from "./report";

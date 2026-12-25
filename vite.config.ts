@@ -1,4 +1,5 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
+import panda from "@pandacss/vite";
 import { build, defineConfig, type Plugin } from "vite";
 
 const ID = "virtual:client";
@@ -13,6 +14,7 @@ function client(): Plugin {
       const result = await build({
         configFile: false,
         logLevel: "warn",
+        plugins: [panda()],
         oxc: { jsx: { runtime: "automatic", development: false } },
         define: { "process.env.NODE_ENV": '"production"' },
         build: {

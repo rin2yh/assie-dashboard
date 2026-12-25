@@ -1,8 +1,9 @@
 import { time } from "./format";
 import type { Health, State } from "./report";
+import type { Tone } from "./tone";
 
 export interface Look {
-  tone: "good" | "warn" | "bad" | "quiet" | "info";
+  tone: Tone;
   label: string;
   flows?: boolean;
 }

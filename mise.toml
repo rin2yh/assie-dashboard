@@ -6,8 +6,8 @@ _.path = ["{{config_root}}/node_modules/.bin"]
 
 [tasks.install]
 description = "Install the dependencies from the lockfile"
-sources = ["package.json", "package-lock.json"]
-outputs = ["node_modules/.package-lock.json"]
+sources = ["package.json", "package-lock.json", "panda.config.ts"]
+outputs = ["node_modules/.package-lock.json", "styled-system/css/css.*"]
 run = "npm ci --no-audit --no-fund"
 
 [tasks.dev]
