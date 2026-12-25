@@ -8,15 +8,18 @@ export interface Look {
 }
 
 export interface Process {
-  id: "watch" | "parent" | "worker" | "next";
-  column: number;
-  row: number;
+  id: string;
+  x: number;
+  y: number;
   name: string;
   version?: string;
   look: Look;
   note?: string;
-  link?: { from: Process["id"]; look: Look };
+  link?: { from: string; look: Look };
 }
+
+const MIDDLE = 92;
+const COLUMNS = { watch: 44, parent: 152, worker: 266 };
 
 const UP: Look = { tone: "good", label: "動作中", flows: true };
 const UNKNOWN: Look = { tone: "quiet", label: "不明" };
@@ -35,27 +38,28 @@ export function processes(health: Health, state: State, reported: boolean): Proc
   const { deploy } = health;
   const daemon = reported ? STATES[state] : UNKNOWN;
   const alive = reported && state === "up";
+  const worker = `worker ${health.version}`;
   const running: Process[] = [
     {
       id: "watch",
-      column: 0,
-      row: 0,
+      x: COLUMNS.watch,
+      y: MIDDLE,
       name: "見張り",
       look: reported ? UP : { ...UNKNOWN, label: "報告なし" },
     },
     {
       id: "parent",
-      column: 1,
-      row: 0,
+      x: COLUMNS.parent,
+      y: MIDDLE,
       name: "親プロセス",
       version: health.supervisorVersion || "不明",
       look: alive ? UP : UNKNOWN,
       link: { from: "watch", look: daemon },
     },
     {
-      id: "worker",
-      column: 2,
-      row: deploy ? -0.5 : 0,
+      id: worker,
+      x: COLUMNS.worker,
+      y: deploy ? 34 : MIDDLE,
       name: deploy ? "旧ワーカー" : "ワーカー",
       version: health.version || "不明",
       look: daemon,
@@ -65,6 +69,7 @@ export function processes(health: Health, state: State, reported: boolean): Proc
   ];
   if (!deploy) return running;
 
+  const next = `worker ${deploy.version}`;
   const known = alive || deploy.state === "failed";
   const look = known
     ? (DEPLOYS.get(deploy.state) ?? { tone: "quiet", label: deploy.state })
@@ -72,9 +77,9 @@ export function processes(health: Health, state: State, reported: boolean): Proc
   return [
     ...running,
     {
-      id: "next",
-      column: 2,
-      row: 0.5,
+      id: next === worker ? `${next} next` : next,
+      x: COLUMNS.worker,
+      y: 150,
       name: "新ワーカー",
       version: deploy.version || "—",
       look,
