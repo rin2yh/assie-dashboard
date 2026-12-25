@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { fetchLatest } from "../src/latest";
+import { fetchLatest } from "./latest";
 
 const SNAPSHOT = { build: "a", now: 1, entry: null };
 

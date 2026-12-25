@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { toEdges, toNodes } from "../src/Diagram";
-import { processes } from "../src/processes";
-import type { Health, State } from "../src/report";
+import { toEdges, toNodes } from "./Diagram";
+import { processes } from "./processes";
+import type { Health, State } from "./report";
 
 const HEALTH: Health = {
   version: "v0.8.0",

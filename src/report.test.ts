@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseReport } from "../src/report";
+import { parseReport } from "./report";
 
 const parse = (report: object) => parseReport(JSON.stringify({ state: "up", ...report }));
 

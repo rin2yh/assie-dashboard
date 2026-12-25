@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { handle } from "../src/handler";
-import type { Entry, Snapshot } from "../src/report";
+import { handle } from "./handler";
+import type { Entry, Snapshot } from "./report";
 import REPORT from "./report.json";
 
 const NOW = Date.parse("2026-12-24T12:00:00Z");

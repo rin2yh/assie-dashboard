@@ -37,5 +37,6 @@ mise run build  # ビルドと、デプロイの予行（載せない）
 ```
 
 - コードにはコメントを書かず、なぜそう作ったかを [docs/adr](docs/adr/) に残します。
-- `test/report.json` は、assie が送る状態の見本です。assie の `internal/watch/testdata/report.json` と同じ中身にし、形を変えるときは両方を直します。
+- テストは、対象のファイルの横に `*.test.ts` で置きます。
+- `src/report.json` は、assie が送る状態の見本です。assie の `internal/watch/testdata/report.json` と同じ中身にし、形を変えるときは両方を直します。
 - Workers Builds が使う Node.js は `.node-version` で決まります。`mise.toml` と揃えてください。
