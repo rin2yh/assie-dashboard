@@ -10,7 +10,5 @@
     "react/no-array-index-key": "off",
     "react/react-in-jsx-scope": "off"
   },
-  "overrides": [
-    { "files": ["**/*.test.ts", "**/*.vrt.tsx"], "rules": { "eslint/no-await-in-loop": "off" } }
-  ]
+  "overrides": [{ "files": ["**/*.test.ts"], "rules": { "eslint/no-await-in-loop": "off" } }]
 }

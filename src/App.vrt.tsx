@@ -1,13 +1,11 @@
 import { expect, test } from "vitest";
-import { page as browser } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { App } from "./App";
-import { body, page } from "./document";
 import { parseReport } from "./report";
 import REPORT from "./report.json";
 import "./style.css";
 
-const NOW = Date.parse("2026-12-24T12:00:00Z");
+const NOW = Date.parse(REPORT.last_alive);
 const MINUTE = 60 * 1000;
 const SCHEME = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 
@@ -29,10 +27,9 @@ test.for<[name: string, report: object | null, shown?: { silence?: number; stale
   ["stale", calm, { stale: true }],
   ["errors", { ...calm, errors }],
 ])("%s", async ([name, input, { silence = 0, stale = false } = {}]) => {
-  document.documentElement.className = page;
-  document.body.className = body;
-  const report = input && parseReport(JSON.stringify(input));
+  document.documentElement.lang = "ja";
+  const report = parseReport(JSON.stringify(input));
   const entry = report && { receivedAt: NOW - silence, report };
   await render(<App snapshot={{ build: "", now: NOW, entry }} stale={stale} />);
-  await expect(browser.elementLocator(document.body)).toMatchScreenshot(`${name}-${SCHEME}`);
+  await expect(document.body).toMatchScreenshot(`${name}-${SCHEME}`);
 });

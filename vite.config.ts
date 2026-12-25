@@ -4,7 +4,6 @@ import panda from "@pandacss/vite";
 import { build, defineConfig, type Plugin } from "vite";
 
 const ID = "virtual:client";
-const STYLED = ["panda.config.ts", "src/document.tsx"];
 const TYPES = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
 
 function client(): Plugin {
@@ -13,7 +12,7 @@ function client(): Plugin {
     resolveId: (id) => (id === ID ? `\0${ID}` : undefined),
     async load(id) {
       if (id !== `\0${ID}`) return;
-      for (const file of STYLED) this.addWatchFile(resolve(file));
+      this.addWatchFile(resolve("panda.config.ts"));
       const result = await build({
         configFile: false,
         logLevel: "warn",
