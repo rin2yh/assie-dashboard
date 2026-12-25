@@ -206,6 +206,7 @@ function Flow({ list }: { list: Process[] }) {
         "--xy-background-pattern-color": "{colors.line}",
         borderRadius: "0.5rem",
         "& .react-flow__handle": { visibility: "hidden" },
+        "& .react-flow__pane": { touchAction: "auto" },
         '@supports (d: path("M0 0"))': {
           "& .react-flow__node": { transition: "transform 0.9s ease-in-out" },
         },

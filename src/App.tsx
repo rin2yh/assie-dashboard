@@ -122,7 +122,7 @@ function Errors({ errors }: { errors: Failure[] }) {
   return (
     <Card title="最近のエラー">
       <div
-        className={css({ height: "7.35rem", overflowY: "auto" })}
+        className={css({ maxHeight: "7.35rem", overflowY: "auto" })}
         tabIndex={0}
         role="region"
         aria-label="最近のエラー"
@@ -171,8 +171,8 @@ function Status({ entry, now }: { entry: Entry; now: number }) {
           <Text>バージョンと件数は、まだ届いていません。</Text>
         </Card>
       )}
-      <Errors errors={errors} />
       {health && <Processes health={health} state={state} reported={reported} />}
+      <Errors errors={errors} />
     </>
   );
 }
