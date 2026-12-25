@@ -7,6 +7,16 @@ export default defineConfig({
   preflight: true,
   include: ["./src/**/*.tsx", "./src/tone.ts"],
   outdir: "styled-system",
+  globalCss: {
+    html: { colorScheme: "light dark" },
+    body: {
+      bg: "bg",
+      color: "text",
+      fontFamily: "system-ui, sans-serif",
+      fontSize: "16px",
+      lineHeight: "1.6",
+    },
+  },
   theme: {
     semanticTokens: {
       colors: {
