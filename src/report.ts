@@ -1,36 +1,56 @@
-const STATES = ["up", "silent", "down"] as const;
+import * as v from "valibot";
+
 const MAX_TEXT = 100;
 const MAX_ERRORS = 20;
 
-export type State = (typeof STATES)[number];
+const text = v.pipe(
+  v.fallback(v.string(), ""),
+  v.transform((s) => s.slice(0, MAX_TEXT)),
+);
+const count = v.pipe(v.fallback(v.pipe(v.number(), v.safeInteger()), 0), v.toMinValue(0));
 
-export interface Deploy {
-  state: string;
-  version: string;
-  at: string;
-}
+const deploy = v.object({ state: text, version: text, at: text });
 
-export interface Health {
-  version: string;
-  supervisorVersion: string;
-  startedAt: string;
-  deploy: Deploy | null;
-  running: number;
-  waiting: number;
-  unanswered: number;
-}
+const health = v.pipe(
+  v.object({
+    version: text,
+    supervisor_version: text,
+    started_at: text,
+    deploy: v.fallback(v.nullable(deploy), null),
+    running: count,
+    waiting: count,
+    unanswered: count,
+  }),
+  v.transform(({ supervisor_version, started_at, ...rest }) => ({
+    ...rest,
+    supervisorVersion: supervisor_version,
+    startedAt: started_at,
+  })),
+);
 
-export interface Failure {
-  at: string;
-  kind: string;
-}
+const failure = v.fallback(v.object({ at: text, kind: text }), { at: "", kind: "" });
 
-export interface Report {
-  state: State;
-  lastAlive: string;
-  health: Health | null;
-  errors: Failure[];
-}
+const report = v.pipe(
+  v.object({
+    state: v.picklist(["up", "silent", "down"]),
+    last_alive: text,
+    health: v.fallback(v.nullable(health), null),
+    errors: v.pipe(
+      v.fallback(v.array(v.unknown()), []),
+      v.transform((errors) => errors.slice(-MAX_ERRORS)),
+      v.array(failure),
+    ),
+  }),
+  v.transform(({ last_alive, ...rest }) => ({ ...rest, lastAlive: last_alive })),
+);
+
+const body = v.pipe(v.string(), v.parseJson(), report);
+
+export type Report = v.InferOutput<typeof report>;
+export type State = Report["state"];
+export type Failure = Report["errors"][number];
+export type Health = NonNullable<Report["health"]>;
+export type Deploy = NonNullable<Health["deploy"]>;
 
 export interface Entry {
   receivedAt: number;
@@ -43,52 +63,7 @@ export interface Snapshot {
   entry: Entry | null;
 }
 
-type Fields = Record<string, unknown>;
-
-const fields = (v: unknown): Fields | null => (typeof v === "object" && v ? (v as Fields) : null);
-const text = (v: unknown): string => (typeof v === "string" ? v.slice(0, MAX_TEXT) : "");
-const count = (v: unknown): number => (Number.isSafeInteger(v) ? Math.max(0, v as number) : 0);
-
-function parseDeploy(v: unknown): Deploy | null {
-  const d = fields(v);
-  return d && { state: text(d.state), version: text(d.version), at: text(d.at) };
-}
-
-function parseHealth(v: unknown): Health | null {
-  const h = fields(v);
-  return (
-    h && {
-      version: text(h.version),
-      supervisorVersion: text(h.supervisor_version),
-      startedAt: text(h.started_at),
-      deploy: parseDeploy(h.deploy),
-      running: count(h.running),
-      waiting: count(h.waiting),
-      unanswered: count(h.unanswered),
-    }
-  );
-}
-
-function parseFailure(v: unknown): Failure {
-  const e = fields(v);
-  return { at: text(e?.at), kind: text(e?.kind) };
-}
-
-export function parseReport(body: string): Report | null {
-  let r: Fields | null;
-  try {
-    r = fields(JSON.parse(body));
-  } catch {
-    return null;
-  }
-  const state = STATES.find((s) => s === r?.state);
-  if (!r || !state) {
-    return null;
-  }
-  return {
-    state,
-    lastAlive: text(r.last_alive),
-    health: parseHealth(r.health),
-    errors: (Array.isArray(r.errors) ? r.errors : []).slice(-MAX_ERRORS).map(parseFailure),
-  };
+export function parseReport(input: string): Report | null {
+  const result = v.safeParse(body, input);
+  return result.success ? result.output : null;
 }

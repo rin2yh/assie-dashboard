@@ -1,8 +1,7 @@
 import { expect, test } from "vitest";
 import { arrange } from "../src/graph/arrange";
+import { type Cast, open, recast } from "../src/graph/cast";
 import { edgePaths } from "../src/graph/Graph";
-import { between } from "../src/graph/motion";
-import { advance, open, remove, type Stage } from "../src/graph/stage";
 import type { Deploy, Health } from "../src/report";
 
 function parts(version: string, next?: string) {
@@ -19,22 +18,12 @@ function parts(version: string, next?: string) {
   return arrange(health, "up", true);
 }
 
-const workers = ({ actors }: Stage) =>
-  actors
-    .filter(({ part }) => part.role === "worker" || part.role === "next")
-    .map(({ id, part, phase }) => `${id} ${part.name} ${part.version} ${phase}`);
+const workers = (cast: Cast) =>
+  cast.parts
+    .filter(({ role }) => role === "worker" || role === "next")
+    .map(({ role, name, version }) => `${cast.ids.get(role)} ${name} ${version}`);
 
-const during = advance(open(parts("v0.8.0")), parts("v0.8.0", "v0.9.0"));
-
-test("位置の数字だけを、始まりから終わりへ動かす", () => {
-  const [from, to] = [
-    [152, 92, 0.2],
-    [266, 150, 1],
-  ];
-  expect(between(from, to, 0)).toEqual(from);
-  expect(between(from, to, 0.5)).toEqual([209, 121, 0.6]);
-  expect(between(from, to, 1)).toEqual(to);
-});
+const during = recast(open(parts("v0.8.0")), parts("v0.8.0", "v0.9.0"));
 
 test("矢じりは形を保ったまま、線の先に付く", () => {
   const from = { x: 183, y: 92 };
@@ -43,33 +32,25 @@ test("矢じりは形を保ったまま、線の先に付く", () => {
 });
 
 test("デプロイが始まると、新ワーカーが加わる", () => {
-  expect(workers(during)).toEqual(["3 新ワーカー v0.9.0 entering", "2 旧ワーカー v0.8.0 staying"]);
+  expect(workers(during)).toEqual(["2 旧ワーカー v0.8.0", "3 新ワーカー v0.9.0"]);
 });
 
 test("新ワーカーがワーカーになったら、同じ丸のまま引き継ぐ", () => {
-  const after = advance(during, parts("v0.9.0"));
-  expect(workers(after)).toEqual(["3 ワーカー v0.9.0 entering", "2 旧ワーカー v0.8.0 leaving"]);
-  expect(workers(remove(after, 2))).toEqual(["3 ワーカー v0.9.0 entering"]);
+  expect(workers(recast(during, parts("v0.9.0")))).toEqual(["3 ワーカー v0.9.0"]);
 });
 
-test("取りやめたら、新ワーカーが消える", () => {
-  expect(workers(advance(during, parts("v0.8.0")))).toEqual([
-    "3 新ワーカー v0.9.0 leaving",
-    "2 ワーカー v0.8.0 staying",
-  ]);
+test("取りやめたら、元のワーカーが残る", () => {
+  expect(workers(recast(during, parts("v0.8.0")))).toEqual(["2 ワーカー v0.8.0"]);
 });
 
 test("新ワーカーを見ないままバージョンが変わったら、引き継いだとはみなさない", () => {
-  expect(workers(advance(open(parts("v0.8.0")), parts("v0.9.0")))).toEqual([
-    "2 ワーカー v0.9.0 staying",
-  ]);
+  expect(workers(recast(open(parts("v0.8.0")), parts("v0.9.0")))).toEqual(["2 ワーカー v0.9.0"]);
 });
 
-test("消えている途中に次のデプロイが来ても、別の丸として加わる", () => {
-  const cancelled = advance(during, parts("v0.8.0"));
-  expect(workers(advance(cancelled, parts("v0.8.0", "v0.9.1")))).toEqual([
-    "4 新ワーカー v0.9.1 entering",
-    "3 新ワーカー v0.9.0 leaving",
-    "2 旧ワーカー v0.8.0 staying",
+test("取りやめのあとに次のデプロイが来たら、別の丸として加わる", () => {
+  const cancelled = recast(during, parts("v0.8.0"));
+  expect(workers(recast(cancelled, parts("v0.8.0", "v0.9.1")))).toEqual([
+    "2 旧ワーカー v0.8.0",
+    "4 新ワーカー v0.9.1",
   ]);
 });

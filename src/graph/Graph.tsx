@@ -1,20 +1,22 @@
+import { AnimatePresence, domAnimation, LazyMotion, useIsPresent } from "motion/react";
+import * as m from "motion/react-m";
 import { useRef, useState } from "react";
 import { type Part, type Point, RADIUS } from "./arrange";
-import { useFadeOnChange, useGlide, usePresence } from "./motion";
-import { type Actor, advance, open, remove } from "./stage";
+import { open, recast } from "./cast";
+import { useFade, useHydrated, usePace, useTransform } from "./motion";
 
 const SMALL = 0.2;
+const GONE = { opacity: 0 };
 
 const short = (v: string) => (v.length > 9 ? `${v.slice(0, 8)}…` : v);
 const live = (flows: boolean | undefined) => (flows ? " live" : "");
+const place = ({ x, y }: Point, scale: number) => `translate(${x} ${y}) scale(${scale})`;
 
 function Label({ className, y, value }: { className: string; y: number; value: string }) {
-  const ref = useRef<SVGTextElement>(null);
-  useFadeOnChange(ref, value);
   return (
-    <text ref={ref} className={className} y={y}>
+    <m.text key={value} className={className} y={y} {...useFade()}>
       {value}
-    </text>
+    </m.text>
   );
 }
 
@@ -27,29 +29,29 @@ function Eye() {
   );
 }
 
-function origin({ x, y, link }: Part, phase: Actor["phase"]): number[] {
-  return phase === "entering" && link ? [link.from.x, link.from.y, SMALL] : [x, y, 1];
-}
-
-function Node({ part, phase, onLeft }: Omit<Actor, "id"> & { onLeft: () => void }) {
-  const { x, y, name, version, look, note = "" } = part;
+function Node({ part }: { part: Part }) {
+  const { name, version, look, note = "", link } = part;
   const ref = useRef<SVGGElement>(null);
-  const [left, top, scale] = useGlide([x, y, phase === "leaving" ? SMALL : 1], origin(part, phase));
-  usePresence(ref, phase, onLeft);
+  const hydrated = useHydrated();
+  const present = useIsPresent();
+  const to = place(part, present ? 1 : SMALL);
+  const transform = useTransform(ref, to, hydrated && link ? place(link.from, SMALL) : to);
   return (
-    <g
-      ref={ref}
-      className={`node ${look.tone}${live(look.flows)}`}
-      transform={`translate(${left} ${top}) scale(${scale})`}
-    >
-      <title>{[name, version, look.label, note].filter(Boolean).join(" ")}</title>
-      <circle className="halo" r={RADIUS} />
-      <circle className="ring" r={RADIUS} />
-      {version === undefined ? <Eye /> : <Label className="version" y={4} value={short(version)} />}
-      <Label className="name" y={43} value={name} />
-      <Label className="label" y={57} value={look.label} />
-      <Label className="note" y={70} value={note} />
-    </g>
+    <m.g className={`node ${look.tone}${live(look.flows)}`} exit={GONE} {...useFade()}>
+      <g ref={ref} transform={transform}>
+        <title>{[name, version, look.label, note].filter(Boolean).join(" ")}</title>
+        <circle className="halo" r={RADIUS} />
+        <circle className="ring" r={RADIUS} />
+        {version === undefined ? (
+          <Eye />
+        ) : (
+          <Label className="version" y={4} value={short(version)} />
+        )}
+        <Label className="name" y={43} value={name} />
+        <Label className="label" y={57} value={look.label} />
+        <Label className="note" y={70} value={note} />
+      </g>
+    </m.g>
   );
 }
 
@@ -61,34 +63,30 @@ export function edgePaths(from: Point, to: Point): { line: string; tip: string }
   };
 }
 
-function Edge({
-  part,
-  link,
-  phase,
-}: {
-  part: Part;
-  link: NonNullable<Part["link"]>;
-  phase: Actor["phase"];
-}) {
+function Edge({ part, link }: { part: Point; link: NonNullable<Part["link"]> }) {
   const { look } = link;
   const from = { x: link.from.x + RADIUS + 3, y: link.from.y };
-  const end = [part.x - RADIUS - 5, part.y];
-  const ref = useRef<SVGGElement>(null);
-  const [x = from.x, y = from.y] = useGlide(end, phase === "entering" ? [from.x, from.y] : end);
-  usePresence(ref, phase);
-  const { line, tip } = edgePaths(from, { x, y });
+  const start = edgePaths(from, from);
+  const { line, tip } = edgePaths(from, { x: part.x - RADIUS - 5, y: part.y });
+  const hydrated = useHydrated();
+  const transition = usePace();
+  const draw = (d: string, first: string) => ({
+    initial: hydrated && { d: first },
+    animate: { d },
+    transition,
+  });
   return (
-    <g ref={ref} className={`edge ${look.tone}${live(look.flows)}`}>
-      <path className="line" d={line} />
-      <path className="flow" d={line} />
-      <path className="tip" d={tip} />
-    </g>
+    <m.g className={`edge ${look.tone}${live(look.flows)}`} exit={GONE} {...useFade()}>
+      <m.path className="line" {...draw(line, start.line)} />
+      <m.path className="flow" {...draw(line, start.line)} />
+      <m.path className="tip" {...draw(tip, start.tip)} />
+    </m.g>
   );
 }
 
 export function Graph({ parts }: { parts: Part[] }) {
-  const [stage, setStage] = useState(() => open(parts));
-  if (stage.parts !== parts) setStage(advance(stage, parts));
+  const [cast, setCast] = useState(() => open(parts));
+  if (cast.parts !== parts) setCast(recast(cast, parts));
   return (
     <svg className="graph" viewBox="0 0 320 228" role="group" aria-label="プロセスのつながり">
       <defs>
@@ -98,22 +96,23 @@ export function Graph({ parts }: { parts: Part[] }) {
       </defs>
       <rect className="canvas" width="320" height="228" rx="8" />
       <rect width="320" height="228" rx="8" fill="url(#dots)" />
-      <g>
-        {stage.actors.map(
-          ({ id, part, phase }) =>
-            part.link && <Edge key={id} part={part} link={part.link} phase={phase} />,
-        )}
-      </g>
-      <g>
-        {stage.actors.map(({ id, part, phase }) => (
-          <Node
-            key={id}
-            part={part}
-            phase={phase}
-            onLeft={() => setStage((now) => remove(now, id))}
-          />
-        ))}
-      </g>
+      <LazyMotion features={domAnimation} strict>
+        <g>
+          <AnimatePresence>
+            {parts.map(
+              (part) =>
+                part.link && <Edge key={cast.ids.get(part.role)} part={part} link={part.link} />,
+            )}
+          </AnimatePresence>
+        </g>
+        <g>
+          <AnimatePresence>
+            {parts.map((part) => (
+              <Node key={cast.ids.get(part.role)} part={part} />
+            ))}
+          </AnimatePresence>
+        </g>
+      </LazyMotion>
     </svg>
   );
 }

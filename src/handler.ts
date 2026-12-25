@@ -1,25 +1,13 @@
+import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { methodNotAllowed } from "hono/method-not-allowed";
+import { secureHeaders } from "hono/secure-headers";
 import { document } from "./document";
 import { type Entry, parseReport, type Snapshot } from "./report";
 
 const MAX_BODY = 32 * 1024;
-
-const COMMON = {
-  "Cache-Control": "no-store, no-transform",
-  "X-Content-Type-Options": "nosniff",
-};
-
-const FILE = {
-  ...COMMON,
-  "Cache-Control": "private, max-age=31536000, immutable",
-};
-
-const HTML = {
-  ...COMMON,
-  "Content-Type": "text/html; charset=utf-8",
-  "Content-Security-Policy":
-    "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-  "Referrer-Policy": "no-referrer",
-};
+const FRESH = "no-store, no-transform";
+const FOREVER = "private, max-age=31536000, immutable";
 
 export interface ClientFile {
   path: string;
@@ -41,46 +29,65 @@ async function snapshot({ latest, client, now }: Context): Promise<Snapshot> {
   return { build: client.map((f) => f.path).join(" "), now, entry: (await latest.get()) ?? null };
 }
 
-function notAllowed(allow: string): Response {
-  return new Response("使えないメソッドです", { status: 405, headers: { Allow: allow } });
-}
+const app = new Hono<{ Bindings: Context }>();
 
-async function receive(request: Request, { latest, now }: Context): Promise<Response> {
-  if (request.headers.get("Content-Type") !== "application/json") {
-    return new Response("application/json で送ってください", { status: 415 });
-  }
-  const body = await request.text();
-  if (body.length > MAX_BODY) {
-    return new Response("大きすぎます", { status: 413 });
-  }
-  const report = parseReport(body);
-  if (!report) {
-    return new Response("読めない状態です", { status: 400 });
-  }
-  await latest.put({ receivedAt: now, report });
-  return new Response(null, { status: 204 });
-}
+app.onError((error) => {
+  throw error;
+});
+app.notFound((c) => c.text("ありません", 404));
+
+app.use(
+  secureHeaders({
+    contentSecurityPolicy: {
+      defaultSrc: ["'none'"],
+      scriptSrc: ["'self'"],
+      connectSrc: ["'self'"],
+      styleSrc: ["'self'"],
+      baseUri: ["'none'"],
+      formAction: ["'none'"],
+      frameAncestors: ["'none'"],
+    },
+    strictTransportSecurity: false,
+    xFrameOptions: "DENY",
+  }),
+);
+app.use(async (c, next) => {
+  c.header("Cache-Control", FRESH);
+  if (!c.env.access) return c.text("Cloudflare Access を通っていません", 403);
+  return next();
+});
+app.use(
+  methodNotAllowed({
+    app,
+    onMethodNotAllowed: (c, methods) =>
+      c.text("使えないメソッドです", 405, { Allow: methods.join(", ") }),
+  }),
+);
+
+app.get("/", async (c) => c.html(document(await snapshot(c.env), c.env.client)));
+
+app.post(
+  "/",
+  bodyLimit({ maxSize: MAX_BODY, onError: (c) => c.text("大きすぎます", 413) }),
+  async (c) => {
+    if (c.req.header("Content-Type") !== "application/json") {
+      return c.text("application/json で送ってください", 415);
+    }
+    const report = parseReport(await c.req.text());
+    if (!report) return c.text("読めない状態です", 400);
+    await c.env.latest.put({ receivedAt: c.env.now, report });
+    return c.body(null, 204);
+  },
+);
+
+app.get("/latest", async (c) => c.json(await snapshot(c.env)));
+
+app.get("/:file{client-.+}", (c) => {
+  const file = c.env.client.find((f) => f.path === c.req.path);
+  if (!file) return c.notFound();
+  return c.body(file.body, 200, { "Cache-Control": FOREVER, "Content-Type": file.type });
+});
 
 export async function handle(request: Request, context: Context): Promise<Response> {
-  if (!context.access) {
-    return new Response("Cloudflare Access を通っていません", { status: 403 });
-  }
-  const { pathname } = new URL(request.url);
-  const file = context.client.find((f) => f.path === pathname);
-  if (file) {
-    if (request.method !== "GET") return notAllowed("GET");
-    return new Response(file.body, { headers: { ...FILE, "Content-Type": file.type } });
-  }
-  switch (pathname) {
-    case "/":
-      if (request.method === "GET") {
-        return new Response(document(await snapshot(context), context.client), { headers: HTML });
-      }
-      return request.method === "POST" ? receive(request, context) : notAllowed("GET, POST");
-    case "/latest":
-      if (request.method !== "GET") return notAllowed("GET");
-      return Response.json(await snapshot(context), { headers: COMMON });
-    default:
-      return new Response("ありません", { status: 404 });
-  }
+  return app.fetch(request, context);
 }
