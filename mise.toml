@@ -20,6 +20,16 @@ description = "Run the test suite"
 depends = ["install"]
 run = "vitest run"
 
+[tasks.vrt]
+description = "Compare the screen with the saved screenshots (needs Docker)"
+depends = ["install"]
+run = "playwright test --trace off"
+
+[tasks."vrt:update"]
+description = "Save the current screen as the new screenshots (needs Docker)"
+depends = ["install"]
+run = "playwright test --trace off --update-snapshots=changed"
+
 [tasks.build]
 description = "Build the Worker and check that it is ready to deploy"
 depends = ["install"]

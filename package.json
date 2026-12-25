@@ -18,6 +18,7 @@
     "@pandacss/dev": "2.8.0",
     "@pandacss/preset-base": "2.8.0",
     "@pandacss/vite": "2.8.0",
+    "@playwright/test": "1.66.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "cf": "1.4.0",

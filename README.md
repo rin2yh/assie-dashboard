@@ -31,6 +31,8 @@ assie の見張り（`assie watch`）が 1 分ごとに送る状態のうち、�
 ```sh
 mise run dev    # 手元で動かす（Access のログインは済んだことにする）
 mise run test   # Vitest
+mise run vrt    # 画面を保存した画像と見比べる（Docker が要る）
+mise run vrt:update  # 保存した画像を今の画面で更新する
 mise run lint   # oxlint・oxfmt・型の検査
 mise run fmt    # oxlint --fix・oxfmt
 mise run build  # ビルドと、デプロイの予行（載せない）
@@ -39,5 +41,6 @@ mise run build  # ビルドと、デプロイの予行（載せない）
 - コードにはコメントを書かず、なぜそう作ったかを [docs/adr](docs/adr/) に残します。
 - 見た目は [Panda CSS](https://panda-css.com) で部品の中に書きます。`styled-system/` は `npm ci` のときに作られます。`panda.config.ts` を変えたら `npx panda codegen` で作り直してください。
 - テストは、対象のファイルの横に `*.test.ts` で置きます。
+- 見た目を変えたら `mise run vrt:update` で `src/__screenshots__/` の画像を更新し、一緒にコミットしてください。CI で違いが出たときは、実行結果の `playwright-report` で見比べられます。
 - `src/report.json` は、assie が送る状態の見本です。assie の `internal/watch/testdata/report.json` と同じ中身にし、形を変えるときは両方を直します。
 - Workers Builds が使う Node.js は `.node-version` で決まります。`mise.toml` と揃えてください。
