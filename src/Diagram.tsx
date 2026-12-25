@@ -59,7 +59,9 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
   const lost = look.tone === "quiet" || look.tone === "bad";
   return (
     <>
-      <Handle type="target" position={Position.Left} />
+      {HANDLES.map(({ type, position, x, y }) => (
+        <Handle key={type} type={type} position={position} style={{ left: x, top: y }} />
+      ))}
       <svg
         className={cx(
           toned({ tone: look.tone }),
@@ -111,7 +113,6 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
           {note}
         </text>
       </svg>
-      <Handle type="source" position={Position.Right} />
     </>
   );
 }
@@ -205,7 +206,16 @@ function Flow({ list }: { list: Process[] }) {
         "--xy-background-color": "{colors.bg}",
         "--xy-background-pattern-color": "{colors.line}",
         borderRadius: "0.5rem",
-        "& .react-flow__handle": { visibility: "hidden" },
+        "& .react-flow__handle": {
+          visibility: "hidden",
+          right: "auto",
+          width: "0",
+          height: "0",
+          minWidth: "0",
+          minHeight: "0",
+          border: "none",
+          transform: "none",
+        },
         "& .react-flow__pane": { touchAction: "auto" },
         '@supports (d: path("M0 0"))': {
           "& .react-flow__node": { transition: "transform 0.9s ease-in-out" },
