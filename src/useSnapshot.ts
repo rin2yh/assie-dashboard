@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import useSWR from "swr";
 import { fetchLatest } from "./latest";
 import type { Snapshot } from "./report";
@@ -5,13 +6,24 @@ import type { Snapshot } from "./report";
 const EVERY = 60 * 1000;
 
 export function useSnapshot(initial: Snapshot): { snapshot: Snapshot; stale: boolean } {
-  const { data, error } = useSWR("/latest", () => fetchLatest(initial.build), {
-    fallbackData: initial,
+  const last = useRef(initial);
+
+  async function refresh() {
+    try {
+      const fresh = await fetchLatest(initial.build);
+      if (fresh === "reload") location.reload();
+      else last.current = fresh;
+      return { snapshot: last.current, stale: false };
+    } catch {
+      return { snapshot: last.current, stale: true };
+    }
+  }
+
+  const { data } = useSWR("/latest", refresh, {
+    fallbackData: { snapshot: initial, stale: false },
     revalidateOnMount: false,
     refreshInterval: EVERY,
-    onSuccess: (fresh) => {
-      if (fresh === "reload") location.reload();
-    },
+    isOnline: () => true,
   });
-  return { snapshot: data === "reload" ? initial : data, stale: Boolean(error) };
+  return data;
 }

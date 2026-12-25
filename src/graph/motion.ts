@@ -1,11 +1,24 @@
 import { animate, attrEffect, type Transition } from "motion";
-import { useMotionValue, useReducedMotion } from "motion/react";
+import { useMotionValue } from "motion/react";
 import { type RefObject, useLayoutEffect, useState, useSyncExternalStore } from "react";
 
 const subscribe = () => () => {};
 
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)");
+
+function onCalmChange(notify: () => void) {
+  const query = calm();
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+}
+
 export function usePace(): Transition {
-  return { duration: useReducedMotion() ? 0 : 0.9, ease: "easeInOut" };
+  const reduced = useSyncExternalStore(
+    onCalmChange,
+    () => calm().matches,
+    () => false,
+  );
+  return { duration: reduced ? 0 : 0.9, ease: "easeInOut" };
 }
 
 export function useHydrated(): boolean {
