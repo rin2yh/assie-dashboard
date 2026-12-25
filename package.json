@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@xyflow/react": "13.1.0",
     "hono": "5.0.5",
-    "motion": "15.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "swr": "2.5.1",

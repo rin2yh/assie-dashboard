@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { ago, time } from "./format";
-import { arrange } from "./graph/arrange";
-import { Graph } from "./graph/Graph";
+import { Diagram } from "./Diagram";
+import { processes } from "./processes";
 import type { Entry, Failure, Health, Snapshot, State } from "./report";
 
 const QUIET_AFTER = 3 * 60 * 1000;
@@ -84,11 +84,11 @@ function Processes({
   state: State;
   reported: boolean;
 }) {
-  const parts = useMemo(() => arrange(health, state, reported), [health, state, reported]);
+  const list = useMemo(() => processes(health, state, reported), [health, state, reported]);
   return (
     <section>
       <h2>プロセス</h2>
-      <Graph parts={parts} />
+      <Diagram list={list} />
     </section>
   );
 }
