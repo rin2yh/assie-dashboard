@@ -164,6 +164,5 @@ vite.config.ts.timestamp-*
 # Panda CSS
 styled-system
 
-# Playwright
-playwright-report
-test-results
+# Vitest
+vrt-report

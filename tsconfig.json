@@ -16,5 +16,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "*.config.ts", "playwright.teardown.ts", ".cloudflare/types"]
+  "include": ["src", "*.config.ts", "vitest.browser.ts", ".cloudflare/types"]
 }

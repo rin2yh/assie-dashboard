@@ -18,17 +18,17 @@ run = "cf dev"
 [tasks.test]
 description = "Run the test suite"
 depends = ["install"]
-run = "vitest run"
+run = "vitest run --project unit"
 
 [tasks.vrt]
 description = "Compare the screen with the saved screenshots (needs Docker)"
 depends = ["install"]
-run = "playwright test --trace off"
+run = "vitest run --project 'vrt*'"
 
 [tasks."vrt:update"]
 description = "Save the current screen as the new screenshots (needs Docker)"
 depends = ["install"]
-run = "playwright test --trace off --update-snapshots=changed"
+run = "vitest run --project 'vrt*' --update"
 
 [tasks.build]
 description = "Build the Worker and check that it is ready to deploy"

@@ -4,8 +4,8 @@ import { App } from "./App";
 import type { ClientFile } from "./handler";
 import type { Snapshot } from "./report";
 
-const page = css({ colorScheme: "light dark" });
-const body = css({
+export const page = css({ colorScheme: "light dark" });
+export const body = css({
   bg: "bg",
   color: "text",
   fontFamily: "system-ui, sans-serif",
