@@ -140,8 +140,8 @@ test("スクリプトが動かなくても、それぞれのプロセスの状�
   const at = "2026-12-24T20:00:00+09:00";
   const waiting = { state: "waiting", version: "v0.9.0", at };
   const up = ["見張り 動作中", "親プロセス v0.7.4 動作中"];
-  const old = "旧ワーカー v0.8.0 動作中 12/24 19:12 起動";
-  expect(await nodes()).toEqual([...up, "ワーカー v0.8.0 動作中 12/24 19:12 起動"]);
+  const old = "旧ワーカー v0.8.0 動作中 12/24 19:12 起動 順番待ち 2 件";
+  expect(await nodes()).toEqual([...up, "ワーカー v0.8.0 動作中 12/24 19:12 起動 順番待ち 2 件"]);
   expect(await nodes({ state: "preparing", at })).toEqual([
     ...up,
     old,

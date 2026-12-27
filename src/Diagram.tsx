@@ -34,8 +34,10 @@ type LinkEdge = Edge<{ look: Look }, "link">;
 
 const subscribe = () => () => {};
 const short = (v: string) => (v.length > 9 ? `${v.slice(0, 8)}…` : v);
-const summary = ({ name, version, look, note }: Process) =>
-  [name, version, look.label, note].filter(Boolean).join(" ");
+const summary = ({ name, version, look, note, waiting }: Process) =>
+  [name, version, look.label, note, waiting ? `順番待ち ${waiting} 件` : ""]
+    .filter(Boolean)
+    .join(" ");
 
 function Eye() {
   return (
@@ -54,8 +56,28 @@ function Eye() {
   );
 }
 
+function Badge({ count }: { count: number }) {
+  const value = count > 99 ? "99+" : String(count);
+  const width = 12 + value.length * 6;
+  return (
+    <g transform="translate(20 -20)">
+      <rect
+        className={css({ fill: "info", stroke: "bg", strokeWidth: "2" })}
+        x={-width / 2}
+        y={-9}
+        width={width}
+        height={18}
+        rx={9}
+      />
+      <text className={css({ fill: "card", fontWeight: "700" })} y={4}>
+        {value}
+      </text>
+    </g>
+  );
+}
+
 function Circle({ data: { process } }: NodeProps<ProcessNode>) {
-  const { name, version, look, note } = process;
+  const { name, version, look, note, waiting } = process;
   const lost = look.tone === "quiet" || look.tone === "bad";
   return (
     <>
@@ -112,6 +134,7 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
         <text className={css({ fill: "sub", fontSize: "9.5px" })} y={70}>
           {note}
         </text>
+        {waiting ? <Badge count={waiting} /> : null}
       </svg>
     </>
   );
