@@ -30,7 +30,7 @@ const BOUNDS = { x: 0, y: 0, width: 320, height: 240 };
 const ZOOM = { min: 0.1, max: 4 };
 
 type ProcessNode = Node<{ process: Process }, "process">;
-type LinkEdge = Edge<{ look: Look }, "link">;
+type LinkEdge = Edge<{ look: Look; watches?: boolean }, "link">;
 
 const subscribe = () => () => {};
 const short = (v: string) => (v.length > 9 ? `${v.slice(0, 8)}…` : v);
@@ -156,6 +156,7 @@ function Link({ data, markerEnd, ...ends }: EdgeProps<LinkEdge>) {
   const [path] = getBezierPath(ends);
   if (!data) return null;
   const { tone, flows } = data.look;
+  const moves = flows && !data.watches;
   return (
     <g className={cx(toned({ tone }), css({ animation: "appear 0.9s ease-in-out" }))}>
       <path
@@ -163,14 +164,14 @@ function Link({ data, markerEnd, ...ends }: EdgeProps<LinkEdge>) {
           stroke,
           css({
             strokeWidth: "2",
-            strokeOpacity: flows ? "0.35" : "0.8",
+            strokeOpacity: moves ? "0.35" : "0.8",
             strokeDasharray: flows ? undefined : "2 6",
           }),
         )}
         d={path}
         markerEnd={markerEnd}
       />
-      {flows && (
+      {moves && (
         <path
           className={cx(
             stroke,
@@ -211,12 +212,14 @@ export function toEdges(list: Process[]): LinkEdge[] {
           type: "link",
           source: link.from,
           target: id,
-          data: { look: link.look },
-          markerEnd: {
-            type: MarkerType.Arrow,
-            color: token.var(`colors.${link.look.tone}`),
-            strokeWidth: 1.6,
-          },
+          data: { look: link.look, watches: link.watches },
+          markerEnd: link.watches
+            ? undefined
+            : {
+                type: MarkerType.Arrow,
+                color: token.var(`colors.${link.look.tone}`),
+                strokeWidth: 1.6,
+              },
         }
       : [],
   );

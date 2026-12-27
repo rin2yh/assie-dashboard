@@ -18,7 +18,7 @@ export interface Process {
   note?: string;
   waiting?: number;
   todo?: string;
-  link?: { from: string; look: Look };
+  link?: { from: string; look: Look; watches?: boolean };
 }
 
 const MIDDLE = 98;
@@ -61,7 +61,7 @@ export function processes(health: Health, state: State, reported: boolean): Proc
       name: "親プロセス",
       version: health.supervisorVersion || "不明",
       look: alive ? UP : UNKNOWN,
-      link: { from: "watch", look: daemon },
+      link: { from: "watch", look: daemon, watches: true },
     },
     {
       id: worker,

@@ -64,6 +64,17 @@ test("順番待ちの件数は、動作中のワーカーにだけ出す", () =>
   expect(waiting({}, "up", false)).toEqual([]);
 });
 
+test("見張りの線には、矢印を付けない", () => {
+  const arrows = toEdges(processes(HEALTH, "up", true)).map((e) => [
+    e.source,
+    Boolean(e.markerEnd),
+  ]);
+  expect(arrows).toEqual([
+    ["watch", false],
+    ["parent", true],
+  ]);
+});
+
 const worker = (health: Partial<Health>, state: State = "up", reported = true) =>
   processes({ ...HEALTH, ...health }, state, reported)
     .slice(2)
