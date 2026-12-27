@@ -16,6 +16,7 @@ export interface Process {
   version?: string;
   look: Look;
   note?: string;
+  waiting?: number;
   link?: { from: string; look: Look };
 }
 
@@ -65,6 +66,7 @@ export function processes(health: Health, state: State, reported: boolean): Proc
       version: health.version || "不明",
       look: daemon,
       note: `${time(health.startedAt)} 起動`,
+      waiting: alive ? health.waiting : 0,
       link: { from: "parent", look: daemon },
     },
   ];

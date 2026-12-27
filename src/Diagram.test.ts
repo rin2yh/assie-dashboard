@@ -47,6 +47,21 @@ test("つながりの線に、先のプロセスの状態を出す", () => {
   ]);
 });
 
+const waiting = (health: Partial<Health>, state: State = "up", reported = true) =>
+  processes({ ...HEALTH, waiting: 2, ...health }, state, reported)
+    .filter((p) => p.waiting)
+    .map((p) => `${p.name} ${p.waiting}`);
+
+test("順番待ちの件数は、動作中のワーカーにだけ出す", () => {
+  const deploy = { state: "waiting", version: "v0.9.0", at: "" };
+  expect(waiting({})).toEqual(["ワーカー 2"]);
+  expect(waiting({ deploy })).toEqual(["旧ワーカー 2"]);
+  expect(waiting({ waiting: 0 })).toEqual([]);
+  expect(waiting({}, "silent")).toEqual([]);
+  expect(waiting({}, "down")).toEqual([]);
+  expect(waiting({}, "up", false)).toEqual([]);
+});
+
 const ids = (version: string, next?: string) => {
   const deploy = next === undefined ? null : { state: "waiting", version: next, at: "" };
   const list = processes({ ...HEALTH, version, deploy }, "up", true);

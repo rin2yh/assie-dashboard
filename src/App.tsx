@@ -111,8 +111,8 @@ function Counts({ health }: { health: Health }) {
         className={css({ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.5rem" })}
       >
         <Count name="作業中" value={health.running} />
-        <Count name="待っている依頼" value={health.waiting} />
-        <Count name="答え待ち" value={health.unanswered} />
+        <Count name="順番待ちの依頼" value={health.waiting} />
+        <Count name="あなたの対応待ち" value={health.unanswered} />
       </dl>
     </Card>
   );
