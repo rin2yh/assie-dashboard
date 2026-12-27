@@ -25,6 +25,7 @@ const COLUMNS = { watch: 44, parent: 152, worker: 266 };
 
 const UP: Look = { tone: "good", label: "動作中", flows: true };
 const UNKNOWN: Look = { tone: "quiet", label: "不明" };
+const ASKING: Look = { tone: "warn", label: "許可待ち" };
 const STATES: Record<State, Look> = {
   up: UP,
   silent: { tone: "warn", label: "応答なし" },
@@ -64,7 +65,7 @@ export function processes(health: Health, state: State, reported: boolean): Proc
       y: deploy ? 34 : MIDDLE,
       name: deploy ? "旧ワーカー" : "ワーカー",
       version: health.version || "不明",
-      look: daemon,
+      look: alive && health.permissions > 0 ? ASKING : daemon,
       note: `${time(health.startedAt)} 起動`,
       waiting: alive ? health.waiting : 0,
       link: { from: "parent", look: daemon },

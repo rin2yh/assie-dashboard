@@ -11,6 +11,7 @@ const HEALTH: Health = {
   running: 0,
   waiting: 0,
   unanswered: 0,
+  permissions: 0,
 };
 
 const edges = (deploy?: string, state: State = "up", reported = true) => {
@@ -60,6 +61,22 @@ test("順番待ちの件数は、動作中のワーカーにだけ出す", () =>
   expect(waiting({}, "silent")).toEqual([]);
   expect(waiting({}, "down")).toEqual([]);
   expect(waiting({}, "up", false)).toEqual([]);
+});
+
+const asking = (health: Partial<Health>, state: State = "up", reported = true) =>
+  processes({ ...HEALTH, ...health }, state, reported)
+    .filter((p) => p.look.label === "許可待ち")
+    .map((p) => p.name);
+
+test("許可の返事を待っている間は、動作中のワーカーを許可待ちにする", () => {
+  const deploy = { state: "waiting", version: "v0.9.0", at: "" };
+  expect(asking({})).toEqual([]);
+  expect(asking({ unanswered: 3 })).toEqual([]);
+  expect(asking({ permissions: 1 })).toEqual(["ワーカー"]);
+  expect(asking({ permissions: 1, deploy })).toEqual(["旧ワーカー"]);
+  expect(asking({ permissions: 1 }, "silent")).toEqual([]);
+  expect(asking({ permissions: 1 }, "down")).toEqual([]);
+  expect(asking({ permissions: 1 }, "up", false)).toEqual([]);
 });
 
 const ids = (version: string, next?: string) => {

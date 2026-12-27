@@ -14,6 +14,7 @@ test("足りない項目や形の違う項目は、空の値で補う", () => {
     running: 0,
     waiting: 0,
     unanswered: 0,
+    permissions: 0,
   });
   expect(parse({ errors: [null, { kind: "a" }] })?.errors).toEqual([
     { at: "", kind: "" },

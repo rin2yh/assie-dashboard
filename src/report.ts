@@ -20,6 +20,7 @@ const health = v.pipe(
     running: count,
     waiting: count,
     unanswered: count,
+    permissions: count,
   }),
   v.transform(({ supervisor_version, started_at, ...rest }) => ({
     ...rest,
