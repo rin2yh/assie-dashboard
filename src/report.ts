@@ -23,8 +23,9 @@ const health = v.pipe(
     questions: count,
     items: count,
   }),
-  v.transform(({ supervisor_version, started_at, ...rest }) => ({
+  v.transform(({ supervisor_version, started_at, questions, items, ...rest }) => ({
     ...rest,
+    unanswered: questions + items,
     supervisorVersion: supervisor_version,
     startedAt: started_at,
   })),

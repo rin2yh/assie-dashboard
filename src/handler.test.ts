@@ -64,7 +64,7 @@ test("送られた状態を出す", async () => {
     "切り替え待ち 12/24 20:00",
     ">1</dd>",
     ">2</dd>",
-    "許可待ち 1 質問 1・未対応 1",
+    "claude 許可待ち",
     "12/24 18:30",
     "reflect",
   ]) {
@@ -140,20 +140,25 @@ test("スクリプトが動かなくても、それぞれのプロセスの状�
   const at = "2026-12-24T20:00:00+09:00";
   const waiting = { state: "waiting", version: "v0.9.0", at };
   const up = ["見張り 動作中", "親プロセス v0.7.4 動作中"];
-  const old = "旧ワーカー v0.8.0 許可待ち 1 質問 1・未対応 1 12/24 19:12 起動 順番待ち 2 件";
-  expect(await nodes()).toEqual([
-    ...up,
-    "ワーカー v0.8.0 許可待ち 1 質問 1・未対応 1 12/24 19:12 起動 順番待ち 2 件",
-  ]);
+  const old = "旧ワーカー v0.8.0 動作中 12/24 19:12 起動";
+  const claude = "claude 許可待ち 順番待ち 2 件";
+  expect(await nodes()).toEqual([...up, "ワーカー v0.8.0 動作中 12/24 19:12 起動", claude]);
   expect(await nodes({ state: "preparing", at })).toEqual([
     ...up,
     old,
+    claude,
     "新ワーカー — 起動中 12/24 20:00",
   ]);
-  expect(await nodes(waiting)).toEqual([...up, old, "新ワーカー v0.9.0 切り替え待ち 12/24 20:00"]);
+  expect(await nodes(waiting)).toEqual([
+    ...up,
+    old,
+    claude,
+    "新ワーカー v0.9.0 切り替え待ち 12/24 20:00",
+  ]);
   expect(await nodes({ ...waiting, state: "failed" })).toEqual([
     ...up,
     old,
+    claude,
     "新ワーカー v0.9.0 デプロイ失敗 12/24 20:00",
   ]);
   expect(await nodes(waiting, "silent")).toEqual([...lost("見張り 動作中", "応答なし")]);

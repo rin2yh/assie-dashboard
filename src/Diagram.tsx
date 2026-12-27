@@ -19,23 +19,23 @@ import { token } from "../styled-system/tokens";
 import type { Look, Process } from "./processes";
 import { toned } from "./tone";
 
-const RADIUS = 28;
+const RADIUS = 23;
 const SIZE = RADIUS * 2;
 const HANDLE = { y: RADIUS, width: 0, height: 0 };
 const HANDLES = [
   { ...HANDLE, type: "target" as const, position: Position.Left, x: -5 },
   { ...HANDLE, type: "source" as const, position: Position.Right, x: SIZE + 3 },
 ];
-const BOUNDS = { x: 0, y: 0, width: 320, height: 240 };
+const BOUNDS = { x: 0, y: 0, width: 320, height: 256 };
 const ZOOM = { min: 0.1, max: 4 };
 
 type ProcessNode = Node<{ process: Process }, "process">;
-type LinkEdge = Edge<{ look: Look; watches?: boolean }, "link">;
+type LinkEdge = Edge<{ look: Look; watches?: boolean; waiting?: number }, "link">;
 
 const subscribe = () => () => {};
-const short = (v: string) => (v.length > 9 ? `${v.slice(0, 8)}…` : v);
-const summary = ({ name, version, look, note, waiting, todo }: Process) =>
-  [name, version, look.label, todo, note, waiting ? `順番待ち ${waiting} 件` : ""]
+const short = (v: string) => (v.length > 8 ? `${v.slice(0, 7)}…` : v);
+const summary = ({ name, version, look, note, waiting }: Process) =>
+  [name, version, look.label, note, waiting ? `順番待ち ${waiting} 件` : ""]
     .filter(Boolean)
     .join(" ");
 
@@ -56,28 +56,57 @@ function Eye() {
   );
 }
 
-function Badge({ count }: { count: number }) {
+function Prompt() {
+  return (
+    <path
+      className={css({
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+      })}
+      d="M-9 -6L-3 0L-9 6M1 6H9"
+    />
+  );
+}
+
+const icons = new Map([
+  ["watch", <Eye key="watch" />],
+  ["claude", <Prompt key="claude" />],
+]);
+
+function Waiting({ count, x, y }: { count: number; x: number; y: number }) {
   const value = count > 99 ? "99+" : String(count);
   const width = 12 + value.length * 6;
   return (
-    <g transform="translate(20 -20)">
+    <g
+      className={css({ fontSize: "11px", fontWeight: "700", textAnchor: "middle", stroke: "bg" })}
+      transform={`translate(${x} ${y})`}
+    >
       <rect
-        className={css({ fill: "info", stroke: "bg", strokeWidth: "2" })}
+        className={css({ fill: "info", strokeWidth: "2" })}
         x={-width / 2}
         y={-9}
         width={width}
         height={18}
         rx={9}
       />
-      <text className={css({ fill: "card", fontWeight: "700" })} y={4}>
+      <text className={css({ fill: "card", stroke: "none" })} y={4}>
         {value}
+      </text>
+      <text
+        className={css({ fill: "info", fontSize: "9.5px", strokeWidth: "3", paintOrder: "stroke" })}
+        y={20}
+      >
+        順番待ち
       </text>
     </g>
   );
 }
 
 function Circle({ data: { process } }: NodeProps<ProcessNode>) {
-  const { name, version, look, note, waiting, todo } = process;
+  const { id, name, version = "", look, note } = process;
   const lost = look.tone === "quiet" || look.tone === "bad";
   return (
     <>
@@ -118,28 +147,20 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
           })}
           r={RADIUS}
         />
-        {version === undefined ? (
-          <Eye />
-        ) : (
-          <text className={css({ fill: "text", fontSize: "12px", fontWeight: "700" })} y={4}>
+        {icons.get(id.split(" ")[0] ?? "") ?? (
+          <text className={css({ fill: "text", fontSize: "11px", fontWeight: "700" })} y={4}>
             {short(version)}
           </text>
         )}
-        <text className={css({ fill: "text", fontWeight: "600" })} y={43}>
+        <text className={css({ fill: "text", fontWeight: "600" })} y={38}>
           {name}
         </text>
-        <text className={css({ fill: "currentColor", fontWeight: "600" })} y={57}>
+        <text className={css({ fill: "currentColor", fontWeight: "600" })} y={52}>
           {look.label}
         </text>
-        {todo && (
-          <text className={css({ fill: "warn", fontWeight: "600" })} y={71}>
-            {todo}
-          </text>
-        )}
-        <text className={css({ fill: "sub", fontSize: "9.5px" })} y={todo ? 84 : 70}>
+        <text className={css({ fill: "sub", fontSize: "9.5px" })} y={65}>
           {note}
         </text>
-        {waiting ? <Badge count={waiting} /> : null}
       </svg>
     </>
   );
@@ -184,6 +205,9 @@ function Link({ data, markerEnd, ...ends }: EdgeProps<LinkEdge>) {
           d={path}
         />
       )}
+      {data.waiting ? (
+        <Waiting count={data.waiting} x={ends.sourceX + 22} y={ends.sourceY} />
+      ) : null}
     </g>
   );
 }
@@ -205,14 +229,14 @@ export function toNodes(list: Process[]): ProcessNode[] {
 }
 
 export function toEdges(list: Process[]): LinkEdge[] {
-  return list.flatMap(({ id, link }) =>
+  return list.flatMap(({ id, link, waiting }) =>
     link
       ? {
           id,
           type: "link",
           source: link.from,
           target: id,
-          data: { look: link.look, watches: link.watches },
+          data: { look: link.look, watches: link.watches, waiting },
           markerEnd: link.watches
             ? undefined
             : {
@@ -298,7 +322,7 @@ export function Diagram({ list }: { list: Process[] }) {
   return (
     <div
       className={css({
-        aspectRatio: "320 / 240",
+        aspectRatio: "320 / 256",
         _motionReduce: { "& *": { animation: "none!", transition: "none!" } },
       })}
     >
