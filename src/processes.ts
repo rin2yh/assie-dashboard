@@ -17,15 +17,15 @@ export interface Process {
   look: Look;
   note?: string;
   waiting?: number;
+  todo?: string;
   link?: { from: string; look: Look };
 }
 
-const MIDDLE = 92;
+const MIDDLE = 98;
 const COLUMNS = { watch: 44, parent: 152, worker: 266 };
 
 const UP: Look = { tone: "good", label: "動作中", flows: true };
 const UNKNOWN: Look = { tone: "quiet", label: "不明" };
-const ASKING: Look = { tone: "warn", label: "許可待ち" };
 const STATES: Record<State, Look> = {
   up: UP,
   silent: { tone: "warn", label: "応答なし" },
@@ -36,6 +36,10 @@ const DEPLOYS = new Map<string, Look>([
   ["waiting", { tone: "info", label: "切り替え待ち", flows: true }],
   ["failed", { tone: "bad", label: "デプロイ失敗" }],
 ]);
+
+const asking = (count: number): Look => ({ tone: "warn", label: `許可待ち ${count}` });
+const todo = ({ questions, items }: Health) =>
+  [questions && `質問 ${questions}`, items && `未対応 ${items}`].filter(Boolean).join("・");
 
 export function processes(health: Health, state: State, reported: boolean): Process[] {
   const { deploy } = health;
@@ -65,9 +69,10 @@ export function processes(health: Health, state: State, reported: boolean): Proc
       y: deploy ? 34 : MIDDLE,
       name: deploy ? "旧ワーカー" : "ワーカー",
       version: health.version || "不明",
-      look: alive && health.permissions > 0 ? ASKING : daemon,
+      look: alive && health.permissions > 0 ? asking(health.permissions) : daemon,
       note: `${time(health.startedAt)} 起動`,
       waiting: alive ? health.waiting : 0,
+      todo: alive ? todo(health) : "",
       link: { from: "parent", look: daemon },
     },
   ];
@@ -83,7 +88,7 @@ export function processes(health: Health, state: State, reported: boolean): Proc
     {
       id: next === worker ? `${next} next` : next,
       x: COLUMNS.worker,
-      y: 150,
+      y: 162,
       name: "新ワーカー",
       version: deploy.version || "—",
       look,

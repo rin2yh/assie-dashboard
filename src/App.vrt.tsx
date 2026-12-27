@@ -12,7 +12,7 @@ const SCHEME = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "li
 const { health } = REPORT;
 const deploy = (state: string) => ({ ...health, deploy: { ...health.deploy, state } });
 const asking = { ...REPORT, health: { ...health, deploy: null }, errors: [] };
-const calm = { ...asking, health: { ...asking.health, permissions: 0 } };
+const calm = { ...asking, health: { ...asking.health, permissions: 0, questions: 0, items: 0 } };
 const errors = Array.from({ length: 20 }, (_, i) => ({ at: REPORT.last_alive, kind: `e${i + 1}` }));
 
 test.for<[name: string, report: object | null, shown?: { silence?: number; stale?: boolean }]>([

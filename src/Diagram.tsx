@@ -26,7 +26,7 @@ const HANDLES = [
   { ...HANDLE, type: "target" as const, position: Position.Left, x: -5 },
   { ...HANDLE, type: "source" as const, position: Position.Right, x: SIZE + 3 },
 ];
-const BOUNDS = { x: 0, y: 0, width: 320, height: 228 };
+const BOUNDS = { x: 0, y: 0, width: 320, height: 240 };
 const ZOOM = { min: 0.1, max: 4 };
 
 type ProcessNode = Node<{ process: Process }, "process">;
@@ -34,8 +34,8 @@ type LinkEdge = Edge<{ look: Look }, "link">;
 
 const subscribe = () => () => {};
 const short = (v: string) => (v.length > 9 ? `${v.slice(0, 8)}…` : v);
-const summary = ({ name, version, look, note, waiting }: Process) =>
-  [name, version, look.label, note, waiting ? `順番待ち ${waiting} 件` : ""]
+const summary = ({ name, version, look, note, waiting, todo }: Process) =>
+  [name, version, look.label, todo, note, waiting ? `順番待ち ${waiting} 件` : ""]
     .filter(Boolean)
     .join(" ");
 
@@ -77,7 +77,7 @@ function Badge({ count }: { count: number }) {
 }
 
 function Circle({ data: { process } }: NodeProps<ProcessNode>) {
-  const { name, version, look, note, waiting } = process;
+  const { name, version, look, note, waiting, todo } = process;
   const lost = look.tone === "quiet" || look.tone === "bad";
   return (
     <>
@@ -131,7 +131,12 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
         <text className={css({ fill: "currentColor", fontWeight: "600" })} y={57}>
           {look.label}
         </text>
-        <text className={css({ fill: "sub", fontSize: "9.5px" })} y={70}>
+        {todo && (
+          <text className={css({ fill: "warn", fontWeight: "600" })} y={71}>
+            {todo}
+          </text>
+        )}
+        <text className={css({ fill: "sub", fontSize: "9.5px" })} y={todo ? 84 : 70}>
           {note}
         </text>
         {waiting ? <Badge count={waiting} /> : null}
@@ -290,7 +295,7 @@ export function Diagram({ list }: { list: Process[] }) {
   return (
     <div
       className={css({
-        aspectRatio: "320 / 228",
+        aspectRatio: "320 / 240",
         _motionReduce: { "& *": { animation: "none!", transition: "none!" } },
       })}
     >

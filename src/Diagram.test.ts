@@ -10,8 +10,9 @@ const HEALTH: Health = {
   deploy: null,
   running: 0,
   waiting: 0,
-  unanswered: 0,
   permissions: 0,
+  questions: 0,
+  items: 0,
 };
 
 const edges = (deploy?: string, state: State = "up", reported = true) => {
@@ -63,20 +64,26 @@ test("順番待ちの件数は、動作中のワーカーにだけ出す", () =>
   expect(waiting({}, "up", false)).toEqual([]);
 });
 
-const asking = (health: Partial<Health>, state: State = "up", reported = true) =>
+const worker = (health: Partial<Health>, state: State = "up", reported = true) =>
   processes({ ...HEALTH, ...health }, state, reported)
-    .filter((p) => p.look.label === "許可待ち")
-    .map((p) => p.name);
+    .slice(2)
+    .map(({ name, look, todo }) => [name, look.label, todo].filter(Boolean).join(" "));
 
-test("許可の返事を待っている間は、動作中のワーカーを許可待ちにする", () => {
+test("許可待ち・質問・未対応を、動作中のワーカーに分けて出す", () => {
   const deploy = { state: "waiting", version: "v0.9.0", at: "" };
-  expect(asking({})).toEqual([]);
-  expect(asking({ unanswered: 3 })).toEqual([]);
-  expect(asking({ permissions: 1 })).toEqual(["ワーカー"]);
-  expect(asking({ permissions: 1, deploy })).toEqual(["旧ワーカー"]);
-  expect(asking({ permissions: 1 }, "silent")).toEqual([]);
-  expect(asking({ permissions: 1 }, "down")).toEqual([]);
-  expect(asking({ permissions: 1 }, "up", false)).toEqual([]);
+  const all = { permissions: 1, questions: 2, items: 3 };
+  expect(worker({})).toEqual(["ワーカー 動作中"]);
+  expect(worker({ questions: 2 })).toEqual(["ワーカー 動作中 質問 2"]);
+  expect(worker({ items: 3 })).toEqual(["ワーカー 動作中 未対応 3"]);
+  expect(worker({ permissions: 1 })).toEqual(["ワーカー 許可待ち 1"]);
+  expect(worker(all)).toEqual(["ワーカー 許可待ち 1 質問 2・未対応 3"]);
+  expect(worker({ ...all, deploy })).toEqual([
+    "旧ワーカー 許可待ち 1 質問 2・未対応 3",
+    "新ワーカー 切り替え待ち",
+  ]);
+  expect(worker(all, "silent")).toEqual(["ワーカー 応答なし"]);
+  expect(worker(all, "down")).toEqual(["ワーカー 停止中"]);
+  expect(worker(all, "up", false)).toEqual(["ワーカー 不明"]);
 });
 
 const ids = (version: string, next?: string) => {
