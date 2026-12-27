@@ -112,7 +112,7 @@ function Counts({ health }: { health: Health }) {
       >
         <Count name="作業中" value={health.running} />
         <Count name="順番待ちの依頼" value={health.waiting} />
-        <Count name="あなたの対応待ち" value={health.unanswered} />
+        <Count name="対応待ち" value={health.unanswered} />
       </dl>
     </Card>
   );
