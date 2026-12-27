@@ -62,7 +62,7 @@ function Badge({ count }: { count: number }) {
   return (
     <g transform="translate(20 -20)">
       <rect
-        className={css({ fill: "text", stroke: "bg", strokeWidth: "2" })}
+        className={css({ fill: "info", stroke: "bg", strokeWidth: "2" })}
         x={-width / 2}
         y={-9}
         width={width}
