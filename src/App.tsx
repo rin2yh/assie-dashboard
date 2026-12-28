@@ -19,7 +19,7 @@ const HANDLED: Record<FailureStatus, { tone: Tone; label: string; note: string }
   unchecked: { tone: "bad", label: "未確認", note: "まだ調べていません" },
   investigating: { tone: "warn", label: "調査中", note: "原因を調べています" },
   fixing: { tone: "info", label: "対応中", note: "原因が分かり、直しています（反映待ちを含む）" },
-  resolved: { tone: "good", label: "✓ 解消済み", note: "直ったことを確かめました" },
+  resolved: { tone: "good", label: "解消済み", note: "直ったことを確かめました" },
 };
 
 const sub = css({ color: "sub" });
@@ -167,7 +167,7 @@ function Trouble({ failure: { at, kind, status } }: { failure: Failure }) {
           <span
             className={cx(
               toned({ tone }),
-              css({ flex: "none", width: "4.5rem", fontSize: "0.8rem", fontWeight: "700" }),
+              css({ flex: "none", width: "3.25rem", fontSize: "0.8rem", fontWeight: "700" }),
             )}
           >
             {label}

@@ -93,7 +93,7 @@ test("エラーの状態を文字で出し、状態のない前の記録は未�
     "未確認",
     "調査中",
     "対応中",
-    "✓ 解消済み",
+    "解消済み",
   ]);
   for (const e of (await latest.get())?.report.errors ?? []) Reflect.deleteProperty(e, "status");
   expect(labels(await (await send(get(), latest)).text())).toEqual(Array(4).fill("未確認"));
