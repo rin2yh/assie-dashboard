@@ -84,9 +84,9 @@ test("作業の一覧が届く前に残した状態も、そのまま出す", as
 });
 
 const labels = (html: string) =>
-  [...html.matchAll(/<span[^>]*>([^<]*)<\/span><\/td><td[^>]*><button/g)].map((m) => m[1]);
+  [...html.matchAll(/<svg[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]);
 
-test("エラーの状態を文字で出し、状態のない前の記録は未確認にする", async () => {
+test("エラーの状態をアイコンの名前で読めるようにし、状態のない前の記録は未確認にする", async () => {
   const latest = memory();
   await send(post(JSON.stringify(REPORT)), latest);
   expect(labels(await (await send(get(), latest)).text())).toEqual([

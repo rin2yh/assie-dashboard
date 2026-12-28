@@ -15,11 +15,31 @@ const STATES: Record<State, { tone: Tone; label: string; note: string }> = {
   down: { tone: "bad", label: "停止中", note: "再起動の結果は DM に届きます" },
 };
 
-const HANDLED: Record<FailureStatus, { tone: Tone; label: string; note: string }> = {
-  unchecked: { tone: "bad", label: "未確認", note: "まだ調べていません" },
-  investigating: { tone: "warn", label: "調査中", note: "原因を調べています" },
-  fixing: { tone: "info", label: "対応中", note: "原因が分かり、直しています（反映待ちを含む）" },
-  resolved: { tone: "good", label: "解消済み", note: "直ったことを確かめました" },
+const HANDLED: Record<FailureStatus, { tone: Tone; label: string; icon: string; note: string }> = {
+  unchecked: {
+    tone: "bad",
+    label: "未確認",
+    icon: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7.5v5.5M12 16.5v.01",
+    note: "まだ調べていません",
+  },
+  investigating: {
+    tone: "warn",
+    label: "調査中",
+    icon: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13M15.5 15.5l5 5",
+    note: "原因を調べています",
+  },
+  fixing: {
+    tone: "info",
+    label: "対応中",
+    icon: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
+    note: "原因が分かり、直しています（反映待ちを含む）",
+  },
+  resolved: {
+    tone: "good",
+    label: "解消済み",
+    icon: "M4.5 12.5l5 5l10-11",
+    note: "直ったことを確かめました",
+  },
 };
 
 const sub = css({ color: "sub" });
@@ -138,9 +158,35 @@ function Counts({ health }: { health: Health }) {
 const cell = css({ py: "0.25rem", whiteSpace: "nowrap" });
 const small = css({ fontSize: "0.8rem" });
 
-function Handled({ status }: { status: FailureStatus }) {
-  const { tone, label } = HANDLED[status];
-  return <span className={cx(toned({ tone }), css({ fontWeight: "700" }))}>{label}</span>;
+function Handled({ status, named }: { status: FailureStatus; named?: boolean }) {
+  const { tone, label, icon } = HANDLED[status];
+  return (
+    <span
+      className={cx(
+        toned({ tone }),
+        css({ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontWeight: "700" }),
+      )}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        role={named ? undefined : "img"}
+        aria-hidden={named}
+        aria-label={named ? undefined : label}
+        className={css({
+          width: "1.15rem",
+          height: "1.15rem",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "2.25",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+        })}
+      >
+        <path d={icon} />
+      </svg>
+      {named && label}
+    </span>
+  );
 }
 
 function Detail({ failure, onClose }: { failure: Failure; onClose: () => void }) {
@@ -169,8 +215,10 @@ function Detail({ failure, onClose }: { failure: Failure; onClose: () => void })
       <div className={css({ padding: "1rem" })}>
         <p className={css({ fontWeight: "700", overflowWrap: "anywhere" })}>{kind}</p>
         <p className={css({ mt: "0.5rem" })}>
-          <Handled status={status} />
-          <span className={cx(sub, small, css({ ml: "0.5rem" }))}>{HANDLED[status].note}</span>
+          <Handled status={status} named />
+          <span className={cx(sub, small, css({ display: "block", mt: "0.25rem" }))}>
+            {HANDLED[status].note}
+          </span>
         </p>
         <p className={cx(sub, small, css({ mt: "0.25rem" }))}>{time(at)} に発生</p>
         <button
@@ -213,7 +261,7 @@ function Errors({ errors }: { errors: Failure[] }) {
           >
             <thead className={cx(sub, small)}>
               <tr>
-                <th className={cx(cell, css({ width: "4rem", textAlign: "left" }))}>状態</th>
+                <th className={cx(cell, css({ width: "2.5rem", textAlign: "left" }))}>状態</th>
                 <th className={cx(cell, css({ textAlign: "left" }))}>内容</th>
                 <th
                   className={cx(
@@ -232,7 +280,7 @@ function Errors({ errors }: { errors: Failure[] }) {
                   onClick={() => open(keyOf(e))}
                   className={css({ borderTop: "1px solid token(colors.line)", cursor: "pointer" })}
                 >
-                  <td className={cx(cell, small)}>
+                  <td className={cx(cell, css({ lineHeight: "0" }))}>
                     <Handled status={e.status} />
                   </td>
                   <td className={cx(cell, css({ pr: "0.5rem" }))}>
