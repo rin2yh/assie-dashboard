@@ -55,7 +55,17 @@ const health = v.pipe(
   })),
 );
 
-const failure = v.fallback(v.object({ at: text, kind: text }), { at: "", kind: "" });
+const failure = v.fallback(
+  v.object({
+    at: text,
+    kind: text,
+    status: v.fallback(
+      v.picklist(["unchecked", "investigating", "fixing", "resolved"]),
+      "unchecked",
+    ),
+  }),
+  { at: "", kind: "", status: "unchecked" },
+);
 
 const report = v.pipe(
   v.object({
@@ -76,6 +86,7 @@ const body = v.pipe(v.string(), v.parseJson(), report);
 export type Report = v.InferOutput<typeof report>;
 export type State = Report["state"];
 export type Failure = Report["errors"][number];
+export type FailureStatus = Failure["status"];
 export type Health = NonNullable<Report["health"]>;
 export type Work = Health["works"][number];
 export type Deploy = NonNullable<Health["deploy"]>;
@@ -94,9 +105,15 @@ export interface Snapshot {
 const ADDED = { works: [] as Work[] };
 
 export function fillStored(entry: Entry): Entry {
-  const { health: kept } = entry.report;
-  if (!kept) return entry;
-  return { ...entry, report: { ...entry.report, health: { ...ADDED, ...kept } } };
+  const { health: kept, errors } = entry.report;
+  return {
+    ...entry,
+    report: {
+      ...entry.report,
+      health: kept && { ...ADDED, ...kept },
+      errors: errors.map(({ at, kind, status = "unchecked" }) => ({ at, kind, status })),
+    },
+  };
 }
 
 export function parseReport(input: string): Report | null {
