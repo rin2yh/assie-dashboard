@@ -215,7 +215,14 @@ function Errors({ errors }: { errors: Failure[] }) {
               <tr>
                 <th className={cx(cell, css({ width: "4rem", textAlign: "left" }))}>状態</th>
                 <th className={cx(cell, css({ textAlign: "left" }))}>内容</th>
-                <th className={cx(cell, css({ width: "4.5rem", textAlign: "right" }))}>時刻</th>
+                <th
+                  className={cx(
+                    cell,
+                    css({ width: "3.75rem", fontSize: "0.6rem", textAlign: "right" }),
+                  )}
+                >
+                  時刻
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -246,7 +253,7 @@ function Errors({ errors }: { errors: Failure[] }) {
                       {e.kind}
                     </button>
                   </td>
-                  <td className={cx(cell, sub, css({ fontSize: "0.7rem", textAlign: "right" }))}>
+                  <td className={cx(cell, sub, css({ fontSize: "0.6rem", textAlign: "right" }))}>
                     <time>{time(e.at)}</time>
                   </td>
                 </tr>
