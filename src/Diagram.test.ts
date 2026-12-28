@@ -112,7 +112,8 @@ test("作業が届けば、丸に種類の名前を出し、許可待ちのも�
   ];
   const all = { running: 5, permissions: 1, works };
   expect(work(all).slice(1)).toEqual(["承認の実行 許可待ち", "ルーティン", "チャンネル +2"]);
-  expect(work({ ...all, works: works.slice(3) }).slice(1)).toEqual(["DM", "claude", "claude +2"]);
+  const part = { ...all, permissions: 0, works: works.slice(3) };
+  expect(work(part).slice(1)).toEqual(["DM", "claude", "claude +2"]);
   const titles = processes({ ...HEALTH, ...all }, "up", true).map(({ title }) => title);
   expect(titles.slice(3)).toEqual([
     "承認の実行 #83",
@@ -120,6 +121,16 @@ test("作業が届けば、丸に種類の名前を出し、許可待ちのも�
     "#core の依頼 ほか 2 件",
   ]);
   expect(work(all, "silent")).toEqual(["ワーカー 応答なし"]);
+});
+
+test("一覧のどの作業も許可待ちでないのに件数があれば、名前のない許可待ちを先頭に足す", () => {
+  const works = [doing("dm")];
+  expect(work({ running: 1, permissions: 1, works }).slice(1)).toEqual(["claude 許可待ち", "DM"]);
+  const twice = [doing("dm"), doing("item", { asking: true })];
+  expect(work({ running: 2, permissions: 2, works: twice }).slice(1)).toEqual([
+    "承認の実行 許可待ち",
+    "DM",
+  ]);
 });
 
 test("作業の名前や番号が分からなければ、種類だけを出す", () => {

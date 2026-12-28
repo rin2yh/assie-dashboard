@@ -67,10 +67,13 @@ export function describe({ kind, name, item }: Work): string {
 
 export const lookOf = ({ asking }: Work): Look => (asking ? ASKING : WORKING);
 
-export const askingFirst = (works: Work[]): Work[] => [
-  ...works.filter((w) => w.asking),
-  ...works.filter((w) => !w.asking),
-];
+const UNLISTED: Work = { kind: "", name: "", item: 0, startedAt: "", asking: true };
+
+export function askingFirst({ works, permissions }: Health): Work[] {
+  const asking = works.filter((w) => w.asking);
+  const unlisted = works.length > 0 && permissions > 0 && asking.length === 0;
+  return [...(unlisted ? [UNLISTED] : asking), ...works.filter((w) => !w.asking)];
+}
 
 const queue = (waiting: number, worker: string, y: number): Process => ({
   id: "queue",
@@ -82,8 +85,9 @@ const queue = (waiting: number, worker: string, y: number): Process => ({
   link: { from: worker, look: UP, plain: true },
 });
 
-function claudes({ running, permissions, works }: Health, from: string, y: number): Process[] {
-  const known = askingFirst(works);
+function claudes(health: Health, from: string, y: number): Process[] {
+  const { running, permissions } = health;
+  const known = askingFirst(health);
   const all = Math.max(running, Math.min(permissions, 1), known.length);
   const shown = Math.min(all, MOST);
   const top = Math.max(TOP, y - ((shown - 1) * GAP) / 2);

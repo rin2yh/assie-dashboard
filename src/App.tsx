@@ -199,15 +199,15 @@ function Doing({ work, now }: { work: Work; now: number }) {
 }
 
 function Works({ health, now }: { health: Health; now: number }) {
-  const { works, running } = health;
+  const works = askingFirst(health);
   if (works.length === 0) return null;
-  const rest = running - works.length;
+  const rest = health.running - works.length;
   return (
     <ul
       aria-label="動いている作業"
       className={css({ mt: "0.75rem", pt: "0.5rem", borderTop: "1px solid token(colors.line)" })}
     >
-      {askingFirst(works).map((work, i) => (
+      {works.map((work, i) => (
         <Doing key={i} work={work} now={now} />
       ))}
       {rest > 0 && <li className={cx(item, sub)}>ほか {rest} 件</li>}
