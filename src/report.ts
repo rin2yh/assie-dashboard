@@ -12,6 +12,8 @@ const count = v.pipe(v.fallback(v.pipe(v.number(), v.safeInteger()), 0), v.toMin
 
 const deploy = v.object({ state: text, version: text, at: text });
 
+export const NO_WORK = { kind: "", name: "", item: 0, startedAt: "", asking: false };
+
 const work = v.fallback(
   v.pipe(
     v.object({
@@ -23,7 +25,7 @@ const work = v.fallback(
     }),
     v.transform(({ started_at, ...rest }) => ({ ...rest, startedAt: started_at })),
   ),
-  { kind: "", name: "", item: 0, startedAt: "", asking: false },
+  NO_WORK,
 );
 
 const works = v.pipe(

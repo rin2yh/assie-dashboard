@@ -1,5 +1,5 @@
 import { time } from "./format";
-import type { Health, State, Work } from "./report";
+import { type Health, NO_WORK, type State, type Work } from "./report";
 import type { Tone } from "./tone";
 
 export interface Look {
@@ -44,35 +44,41 @@ const WORKING: Look = { tone: "good", label: "", flows: true };
 const ASKING: Look = { tone: "ask", label: "許可待ち" };
 const QUEUED: Look = { tone: "info", label: "" };
 
-const KINDS = new Map([
-  ["dm", "DM"],
-  ["channel", "チャンネル"],
-  ["routine", "ルーティン"],
-  ["item", "承認の実行"],
+const KINDS = new Map<string, { short: string; full: (work: Work) => string }>([
+  ["dm", { short: "DM", full: () => "DM の会話" }],
+  [
+    "channel",
+    { short: "チャンネル", full: ({ name }) => (name ? `#${name} の依頼` : "チャンネルの依頼") },
+  ],
+  [
+    "routine",
+    { short: "ルーティン", full: ({ name }) => (name ? `ルーティン「${name}」` : "ルーティン") },
+  ],
+  [
+    "item",
+    { short: "承認の実行", full: ({ item }) => (item ? `承認の実行 #${item}` : "承認の実行") },
+  ],
 ]);
 
-export function describe({ kind, name, item }: Work): string {
-  switch (kind) {
-    case "dm":
-      return "DM の会話";
-    case "channel":
-      return name ? `#${name} の依頼` : "チャンネルの依頼";
-    case "routine":
-      return name ? `ルーティン「${name}」` : "ルーティン";
-    case "item":
-      return item ? `承認の実行 #${item}` : "承認の実行";
-  }
-  return "そのほかの作業";
-}
+export const describe = (work: Work): string =>
+  KINDS.get(work.kind)?.full(work) ?? "そのほかの作業";
 
 export const lookOf = ({ asking }: Work): Look => (asking ? ASKING : WORKING);
 
-const UNLISTED: Work = { kind: "", name: "", item: 0, startedAt: "", asking: true };
+const UNKNOWN_ASKING: Work = { ...NO_WORK, asking: true };
 
-export function askingFirst({ works, permissions }: Health): Work[] {
-  const asking = works.filter((w) => w.asking);
-  const unlisted = works.length > 0 && permissions > 0 && asking.length === 0;
-  return [...(unlisted ? [UNLISTED] : asking), ...works.filter((w) => !w.asking)];
+export function arrange({ works, running, permissions }: Health): { works: Work[]; total: number } {
+  const listed = works.filter((w) => w.asking);
+  const nameless = works.length > 0 ? 1 : MOST;
+  const asking =
+    listed.length > 0
+      ? listed
+      : Array.from(
+          { length: Math.min(permissions, nameless, Math.max(running, 1)) },
+          () => UNKNOWN_ASKING,
+        );
+  const all = [...asking, ...works.filter((w) => !w.asking)];
+  return { works: all, total: Math.max(running, all.length) };
 }
 
 const queue = (waiting: number, worker: string, y: number): Process => ({
@@ -86,22 +92,20 @@ const queue = (waiting: number, worker: string, y: number): Process => ({
 });
 
 function claudes(health: Health, from: string, y: number): Process[] {
-  const { running, permissions } = health;
-  const known = askingFirst(health);
-  const all = Math.max(running, Math.min(permissions, 1), known.length);
-  const shown = Math.min(all, MOST);
+  const { works, total } = arrange(health);
+  const shown = Math.min(total, MOST);
   const top = Math.max(TOP, y - ((shown - 1) * GAP) / 2);
   return Array.from({ length: shown }, (_, i) => {
-    const work = known[i];
-    const look = work ? lookOf(work) : i < permissions && !known.length ? ASKING : WORKING;
-    const name = (work && KINDS.get(work.kind)) ?? "claude";
-    const rest = i === shown - 1 ? all - shown : 0;
+    const work = works[i] ?? NO_WORK;
+    const look = lookOf(work);
+    const name = KINDS.get(work.kind)?.short ?? "claude";
+    const rest = i === shown - 1 ? total - shown : 0;
     return {
       id: `claude ${i + 1}`,
       x: COLUMNS.claude,
       y: top + i * GAP,
       name: rest ? `${name} +${rest}` : name,
-      title: work && describe(work) + (rest ? ` ほか ${rest} 件` : ""),
+      title: work.kind ? describe(work) + (rest ? ` ほか ${rest} 件` : "") : undefined,
       look,
       link: { from, look },
     };

@@ -2,7 +2,7 @@ import { type ReactNode, useMemo } from "react";
 import { css, cx } from "../styled-system/css";
 import { ago, time } from "./format";
 import { Diagram } from "./Diagram";
-import { askingFirst, describe, lookOf, processes } from "./processes";
+import { arrange, describe, lookOf, processes } from "./processes";
 import type { Entry, Failure, Health, Snapshot, State, Work } from "./report";
 import { type Tone, toned } from "./tone";
 
@@ -199,9 +199,9 @@ function Doing({ work, now }: { work: Work; now: number }) {
 }
 
 function Works({ health, now }: { health: Health; now: number }) {
-  const works = askingFirst(health);
-  if (works.length === 0) return null;
-  const rest = health.running - works.length;
+  if (health.works.length === 0) return null;
+  const { works, total } = arrange(health);
+  const rest = total - works.length;
   return (
     <ul
       aria-label="動いている作業"
