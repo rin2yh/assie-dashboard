@@ -38,6 +38,12 @@ const busy = {
     { ...dm, kind: "new" },
   ],
 };
+const usual = {
+  ...asking.health,
+  running: 4,
+  permissions: 0,
+  works: [routine, { ...routine, name: "週報" }, { ...routine, name: "予定の確認" }, dm],
+};
 const old = { ...asking.health, running: 5, works: undefined };
 const errors = Array.from({ length: 20 }, (_, i) => ({ at: REPORT.last_alive, kind: `e${i + 1}` }));
 
@@ -46,7 +52,9 @@ test.for<[name: string, report: object | null, shown?: { silence?: number; stale
   ["no-health", { state: "up" }],
   ["calm", calm],
   ["asking", asking],
+  ["usual", { ...asking, health: usual }],
   ["busy", { ...asking, health: busy }],
+  ["busy-deploy", { ...REPORT, health: { ...busy, deploy: health.deploy } }],
   ["old", { ...asking, health: old }],
   ["preparing", { ...REPORT, health: deploy("preparing") }],
   ["waiting", REPORT],

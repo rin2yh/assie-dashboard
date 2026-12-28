@@ -17,15 +17,18 @@ export interface Process {
   version?: string;
   look: Look;
   note?: string;
+  count?: number;
+  asking?: number;
   waiting?: number;
   link?: { from: string; look: Look; plain?: boolean };
 }
 
-const MIDDLE = 110;
+const MIDDLE = 112;
 const TOP = 28;
-const GAP = 82;
+const GAP = 84;
+const DROP = 70;
 const MOST = 3;
-const COLUMNS = { watch: 28, parent: 98, worker: 172, queue: 221, claude: 282 };
+const COLUMNS = { watch: 25, parent: 92, worker: 166, queue: 218, claude: 282 };
 
 const UP: Look = { tone: "good", label: "動作中", flows: true };
 const UNKNOWN: Look = { tone: "quiet", label: "不明" };
@@ -44,7 +47,13 @@ const WORKING: Look = { tone: "good", label: "", flows: true };
 const ASKING: Look = { tone: "ask", label: "許可待ち" };
 const QUEUED: Look = { tone: "info", label: "" };
 
-const KINDS = new Map<string, { short: string; full: (work: Work) => string }>([
+interface Kind {
+  short: string;
+  full: (work: Work) => string;
+}
+
+const OTHER: Kind = { short: "そのほか", full: () => "そのほかの作業" };
+const KINDS = new Map<string, Kind>([
   ["dm", { short: "DM", full: () => "DM の会話" }],
   [
     "channel",
@@ -60,23 +69,17 @@ const KINDS = new Map<string, { short: string; full: (work: Work) => string }>([
   ],
 ]);
 
-export const describe = (work: Work): string =>
-  KINDS.get(work.kind)?.full(work) ?? "そのほかの作業";
+const kindOf = ({ kind }: Work): Kind => KINDS.get(kind) ?? OTHER;
 
-export const lookOf = ({ asking }: Work): Look => (asking ? ASKING : WORKING);
+export const describe = (work: Work): string => kindOf(work).full(work);
+
+export const lookOf = ({ asking }: Pick<Work, "asking">): Look => (asking ? ASKING : WORKING);
 
 const UNKNOWN_ASKING: Work = { ...NO_WORK, asking: true };
 
 export function arrange({ works, running, permissions }: Health): { works: Work[]; total: number } {
   const listed = works.filter((w) => w.asking);
-  const nameless = works.length > 0 ? 1 : MOST;
-  const asking =
-    listed.length > 0
-      ? listed
-      : Array.from(
-          { length: Math.min(permissions, nameless, Math.max(running, 1)) },
-          () => UNKNOWN_ASKING,
-        );
+  const asking = listed.length > 0 || permissions === 0 ? listed : [UNKNOWN_ASKING];
   const all = [...asking, ...works.filter((w) => !w.asking)];
   return { works: all, total: Math.max(running, all.length) };
 }
@@ -91,46 +94,67 @@ const queue = (waiting: number, worker: string, y: number): Process => ({
   link: { from: worker, look: UP, plain: true },
 });
 
-function claudes(health: Health, from: string, y: number): Process[] {
-  const { works, total } = arrange(health);
+type Claude = Pick<Process, "id" | "name" | "title" | "look" | "count" | "asking">;
+
+function unnamed({ running, permissions }: Health): Claude[] {
+  const total = Math.max(running, permissions > 0 ? 1 : 0);
   const shown = Math.min(total, MOST);
-  const top = Math.max(TOP, y - ((shown - 1) * GAP) / 2);
   return Array.from({ length: shown }, (_, i) => {
-    const work = works[i] ?? NO_WORK;
-    const look = lookOf(work);
-    const name = KINDS.get(work.kind)?.short ?? "claude";
     const rest = i === shown - 1 ? total - shown : 0;
     return {
       id: `claude ${i + 1}`,
-      x: COLUMNS.claude,
-      y: top + i * GAP,
-      name: rest ? `${name} +${rest}` : name,
-      title: work.kind ? describe(work) + (rest ? ` ほか ${rest} 件` : "") : undefined,
-      look,
-      link: { from, look },
+      name: rest ? `claude +${rest}` : "claude",
+      look: lookOf({ asking: i < permissions }),
     };
   });
 }
+
+function grouped(health: Health): Claude[] {
+  const { works, total } = arrange(health);
+  const rest = total - works.length;
+  const groups = Map.groupBy(works, kindOf);
+  if (rest > 0 && !groups.has(OTHER)) groups.set(OTHER, []);
+  return [...groups].map(([kind, list]) => {
+    const count = list.length + (kind === OTHER ? rest : 0);
+    const asking = list.filter((w) => w.asking).length;
+    const many = count > 1;
+    return {
+      id: `claude ${kind.short}`,
+      name: kind.short,
+      title: many ? undefined : kind.full(list[0] ?? NO_WORK),
+      look: lookOf({ asking: asking > 0 }),
+      count: many ? count : undefined,
+      asking: many ? asking : undefined,
+    };
+  });
+}
+
+const claudes = (health: Health): Claude[] =>
+  health.works.length > 0 ? grouped(health) : unnamed(health);
 
 export function processes(health: Health, state: State, reported: boolean): Process[] {
   const { deploy } = health;
   const daemon = reported ? STATES[state] : UNKNOWN;
   const alive = reported && state === "up";
   const worker = `worker ${health.version}`;
-  const y = deploy ? TOP : MIDDLE;
   const queued = alive && health.waiting > 0;
+  const working = alive ? claudes(health) : [];
+  const half = ((working.length - 1) * GAP) / 2;
+  const middle = Math.max(MIDDLE, TOP + half);
+  const y = deploy ? middle - GAP : middle;
+  const top = Math.max(TOP, y - half);
   const running: Process[] = [
     {
       id: "watch",
       x: COLUMNS.watch,
-      y: MIDDLE,
+      y: middle,
       name: "見張り",
       look: reported ? UP : { ...UNKNOWN, label: "報告なし" },
     },
     {
       id: "parent",
       x: COLUMNS.parent,
-      y: MIDDLE,
+      y: middle,
       name: "親プロセス",
       version: health.supervisorVersion || "不明",
       look: alive ? UP : UNKNOWN,
@@ -147,7 +171,13 @@ export function processes(health: Health, state: State, reported: boolean): Proc
       link: { from: "parent", look: daemon },
     },
     ...(queued ? [queue(health.waiting, worker, y)] : []),
-    ...(alive ? claudes(health, queued ? "queue" : worker, y) : []),
+    ...working.map((claude, i) =>
+      Object.assign(claude, {
+        x: COLUMNS.claude,
+        y: top + i * GAP,
+        link: { from: queued ? "queue" : worker, look: claude.look },
+      }),
+    ),
   ];
   if (!deploy) return running;
 
@@ -161,7 +191,7 @@ export function processes(health: Health, state: State, reported: boolean): Proc
     {
       id: next === worker ? `${next} next` : next,
       x: COLUMNS.worker,
-      y: 182,
+      y: middle + DROP,
       name: "新ワーカー",
       version: deploy.version || "—",
       look,
