@@ -84,7 +84,7 @@ test("作業の一覧が届く前に残した状態も、そのまま出す", as
 });
 
 const labels = (html: string) =>
-  [...html.matchAll(/<span[^>]*>([^<]*)<\/span><span[^>]*><time/g)].map((m) => m[1]);
+  [...html.matchAll(/<span[^>]*>([^<]*)<\/span><\/td><td[^>]*><time/g)].map((m) => m[1]);
 
 test("エラーの状態を文字で出し、状態のない前の記録は未確認にする", async () => {
   const latest = memory();
@@ -205,7 +205,7 @@ test("エラーは新しい順に、すべて出す", async () => {
     kind: `e${i + 1}`,
   }));
   const html = await shown({ ...REPORT, errors });
-  const kinds = [...html.matchAll(/<\/time> e(\d+)<\/span>/g)].map((m) => Number(m[1]));
+  const kinds = [...html.matchAll(/>e(\d+)<\/button>/g)].map((m) => Number(m[1]));
   expect(kinds).toEqual(Array.from({ length: 20 }, (_, i) => 20 - i));
 });
 
