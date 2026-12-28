@@ -352,28 +352,70 @@ function Doing({ work, now }: { work: Work; now: number }) {
 function Works({ health, now }: { health: Health; now: number }) {
   if (health.works.length === 0) return null;
   const { works, total } = arrange(health);
-  const rest = total - works.length;
+  const asking = works.filter((w) => w.asking);
+  const running = works.filter((w) => !w.asking);
+  const count = total - asking.length;
+  const rest = count - running.length;
   return (
     <div
       className={css({ mt: "0.75rem", pt: "0.5rem", borderTop: "1px solid token(colors.line)" })}
     >
-      <div
-        className={css({ maxHeight: "15.5rem", overflowY: "auto" })}
-        tabIndex={0}
-        role="region"
-        aria-label="動いている作業"
-      >
-        <ul>
-          {works.map((work, i) => (
+      {asking.length > 0 && (
+        <ul aria-label="許可待ちの作業">
+          {asking.map((work, i) => (
             <Doing key={i} work={work} now={now} />
           ))}
-          {rest > 0 && <li className={cx(item, sub)}>ほか {rest} 件</li>}
         </ul>
-      </div>
-      {works.length + Number(rest > 0) > SHOWN_WORKS && (
-        <p className={cx(sub, css({ mt: "0.25rem", fontSize: "0.8rem", textAlign: "right" }))}>
-          全 {total} 件（スクロールで続き）
-        </p>
+      )}
+      {count > 0 && (
+        <details>
+          <summary
+            className={css({
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+              py: "0.25rem",
+              fontSize: "0.9rem",
+              cursor: "pointer",
+              listStyle: "none",
+              "&::-webkit-details-marker": { display: "none" },
+            })}
+          >
+            <span
+              aria-hidden
+              className={cx(
+                sub,
+                css({
+                  width: "0.75rem",
+                  fontSize: "0.7rem",
+                  textAlign: "center",
+                  "details[open] &": { transform: "rotate(90deg)" },
+                }),
+              )}
+            >
+              ▶
+            </span>
+            動作中 {count} 件
+          </summary>
+          <div
+            className={css({ maxHeight: "15.5rem", overflowY: "auto" })}
+            tabIndex={0}
+            role="region"
+            aria-label="動作中の作業"
+          >
+            <ul>
+              {running.map((work, i) => (
+                <Doing key={i} work={work} now={now} />
+              ))}
+              {rest > 0 && <li className={cx(item, sub)}>ほか {rest} 件</li>}
+            </ul>
+          </div>
+          {running.length + Number(rest > 0) > SHOWN_WORKS && (
+            <p className={cx(sub, small, css({ mt: "0.25rem", textAlign: "right" }))}>
+              スクロールで続き
+            </p>
+          )}
+        </details>
       )}
     </div>
   );
