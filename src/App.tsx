@@ -259,18 +259,11 @@ function Errors({ errors }: { errors: Failure[] }) {
           <table
             className={css({ width: "100%", tableLayout: "fixed", borderCollapse: "collapse" })}
           >
-            <thead className={cx(sub, small)}>
+            <thead className={cx(sub, css({ fontSize: "0.6rem" }))}>
               <tr>
-                <th className={cx(cell, css({ width: "2.5rem", textAlign: "left" }))}>状態</th>
+                <th className={cx(cell, css({ width: "1.75rem", textAlign: "left" }))}>状態</th>
                 <th className={cx(cell, css({ textAlign: "left" }))}>内容</th>
-                <th
-                  className={cx(
-                    cell,
-                    css({ width: "3.75rem", fontSize: "0.6rem", textAlign: "right" }),
-                  )}
-                >
-                  時刻
-                </th>
+                <th className={cx(cell, css({ width: "3.75rem", textAlign: "right" }))}>時刻</th>
               </tr>
             </thead>
             <tbody>
