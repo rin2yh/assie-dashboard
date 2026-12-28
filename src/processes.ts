@@ -17,11 +17,14 @@ export interface Process {
   look: Look;
   note?: string;
   waiting?: number;
-  link?: { from: string; look: Look };
+  link?: { from: string; look: Look; plain?: boolean };
 }
 
-const MIDDLE = 92;
-const COLUMNS = { watch: 44, parent: 152, worker: 266 };
+const MIDDLE = 110;
+const TOP = 28;
+const GAP = 82;
+const MOST = 3;
+const COLUMNS = { watch: 28, parent: 98, worker: 172, queue: 221, claude: 284 };
 
 const UP: Look = { tone: "good", label: "動作中", flows: true };
 const UNKNOWN: Look = { tone: "quiet", label: "不明" };
@@ -36,11 +39,44 @@ const DEPLOYS = new Map<string, Look>([
   ["failed", { tone: "bad", label: "デプロイ失敗" }],
 ]);
 
+const WORKING: Look = { tone: "good", label: "", flows: true };
+const ASKING: Look = { tone: "ask", label: "許可待ち" };
+const QUEUED: Look = { tone: "info", label: "" };
+
+const queue = (waiting: number, worker: string, y: number): Process => ({
+  id: "queue",
+  x: COLUMNS.queue,
+  y,
+  name: "順番待ち",
+  look: QUEUED,
+  waiting,
+  link: { from: worker, look: UP, plain: true },
+});
+
+function claudes({ running, permissions }: Health, from: string, y: number): Process[] {
+  const all = Math.max(running, Math.min(permissions, 1));
+  const shown = Math.min(all, MOST);
+  const top = Math.max(TOP, y - ((shown - 1) * GAP) / 2);
+  return Array.from({ length: shown }, (_, i) => {
+    const look = i < permissions ? ASKING : WORKING;
+    return {
+      id: `claude ${i + 1}`,
+      x: COLUMNS.claude,
+      y: top + i * GAP,
+      name: i === shown - 1 && all > shown ? `claude +${all - shown}` : "claude",
+      look,
+      link: { from, look },
+    };
+  });
+}
+
 export function processes(health: Health, state: State, reported: boolean): Process[] {
   const { deploy } = health;
   const daemon = reported ? STATES[state] : UNKNOWN;
   const alive = reported && state === "up";
   const worker = `worker ${health.version}`;
+  const y = deploy ? TOP : MIDDLE;
+  const queued = alive && health.waiting > 0;
   const running: Process[] = [
     {
       id: "watch",
@@ -56,19 +92,20 @@ export function processes(health: Health, state: State, reported: boolean): Proc
       name: "親プロセス",
       version: health.supervisorVersion || "不明",
       look: alive ? UP : UNKNOWN,
-      link: { from: "watch", look: daemon },
+      link: { from: "watch", look: daemon, plain: true },
     },
     {
       id: worker,
       x: COLUMNS.worker,
-      y: deploy ? 34 : MIDDLE,
+      y,
       name: deploy ? "旧ワーカー" : "ワーカー",
       version: health.version || "不明",
       look: daemon,
       note: `${time(health.startedAt)} 起動`,
-      waiting: alive ? health.waiting : 0,
       link: { from: "parent", look: daemon },
     },
+    ...(queued ? [queue(health.waiting, worker, y)] : []),
+    ...(alive ? claudes(health, queued ? "queue" : worker, y) : []),
   ];
   if (!deploy) return running;
 
@@ -82,7 +119,7 @@ export function processes(health: Health, state: State, reported: boolean): Proc
     {
       id: next === worker ? `${next} next` : next,
       x: COLUMNS.worker,
-      y: 150,
+      y: 182,
       name: "新ワーカー",
       version: deploy.version || "—",
       look,

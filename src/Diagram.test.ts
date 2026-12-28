@@ -10,6 +10,7 @@ const HEALTH: Health = {
   deploy: null,
   running: 0,
   waiting: 0,
+  permissions: 0,
   unanswered: 0,
 };
 
@@ -47,19 +48,56 @@ test("つながりの線に、先のプロセスの状態を出す", () => {
   ]);
 });
 
-const waiting = (health: Partial<Health>, state: State = "up", reported = true) =>
-  processes({ ...HEALTH, waiting: 2, ...health }, state, reported)
-    .filter((p) => p.waiting)
-    .map((p) => `${p.name} ${p.waiting}`);
+test("見張りの線にだけ、矢印を付けない", () => {
+  const arrows = toEdges(processes(HEALTH, "up", true)).map((e) => Boolean(e.markerEnd));
+  expect(arrows).toEqual([false, true]);
+});
 
-test("順番待ちの件数は、動作中のワーカーにだけ出す", () => {
+const links = (health: Partial<Health>, state: State = "up", reported = true) =>
+  toEdges(processes({ ...HEALTH, ...health }, state, reported))
+    .slice(2)
+    .map(({ source, target }) => `${source}>${target}`);
+
+test("順番待ちは 1 つの列にし、そこから claude へ分ける", () => {
+  const both = { running: 2, waiting: 2 };
+  expect(links(both)).toEqual(["worker v0.8.0>queue", "queue>claude 1", "queue>claude 2"]);
+  expect(links({ waiting: 2 })).toEqual(["worker v0.8.0>queue"]);
+  expect(links({ running: 2 })).toEqual(["worker v0.8.0>claude 1", "worker v0.8.0>claude 2"]);
+  expect(links(both, "silent")).toEqual([]);
+  expect(links(both, "down")).toEqual([]);
+  expect(links(both, "up", false)).toEqual([]);
+});
+
+const work = (health: Partial<Health>, state: State = "up", reported = true) =>
+  processes({ ...HEALTH, ...health }, state, reported)
+    .slice(2)
+    .map(({ name, look }) => [name, look.label].filter(Boolean).join(" "));
+
+test("動いている claude の数だけ丸を並べ、許可待ちのものを分ける", () => {
   const deploy = { state: "waiting", version: "v0.9.0", at: "" };
-  expect(waiting({})).toEqual(["ワーカー 2"]);
-  expect(waiting({ deploy })).toEqual(["旧ワーカー 2"]);
-  expect(waiting({ waiting: 0 })).toEqual([]);
-  expect(waiting({}, "silent")).toEqual([]);
-  expect(waiting({}, "down")).toEqual([]);
-  expect(waiting({}, "up", false)).toEqual([]);
+  expect(work({})).toEqual(["ワーカー 動作中"]);
+  expect(work({ running: 2 })).toEqual(["ワーカー 動作中", "claude", "claude"]);
+  expect(work({ running: 2, permissions: 1 })).toEqual([
+    "ワーカー 動作中",
+    "claude 許可待ち",
+    "claude",
+  ]);
+  expect(work({ running: 1, permissions: 2 })).toEqual(["ワーカー 動作中", "claude 許可待ち"]);
+  expect(work({ permissions: 1 })).toEqual(["ワーカー 動作中", "claude 許可待ち"]);
+  expect(work({ running: 5 })).toEqual(["ワーカー 動作中", "claude", "claude", "claude +2"]);
+  expect(work({ running: 1, deploy })).toEqual([
+    "旧ワーカー 動作中",
+    "claude",
+    "新ワーカー 切り替え待ち",
+  ]);
+});
+
+test("応答や報告がなければ claude を出さず、返事待ちでは状態を変えない", () => {
+  const all = { running: 1, permissions: 1, unanswered: 5 };
+  expect(work(all)).toEqual(["ワーカー 動作中", "claude 許可待ち"]);
+  expect(work(all, "silent")).toEqual(["ワーカー 応答なし"]);
+  expect(work(all, "down")).toEqual(["ワーカー 停止中"]);
+  expect(work(all, "up", false)).toEqual(["ワーカー 不明"]);
 });
 
 const ids = (version: string, next?: string) => {
@@ -70,7 +108,7 @@ const ids = (version: string, next?: string) => {
     expect(found).toContain(source);
     expect(found).toContain(target);
   }
-  return found.slice(2);
+  return found.filter((id) => id.startsWith("worker"));
 };
 
 test("新ワーカーがワーカーになっても、同じ丸のまま動く", () => {

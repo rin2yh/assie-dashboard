@@ -30,6 +30,7 @@ export default defineConfig({
         bad: color("#b3261e", "#ff8a80"),
         quiet: color("#5b6570", "#a3adb7"),
         info: color("#1f5fbf", "#8ab4ff"),
+        ask: color("#8e2fb5", "#dc9bff"),
       },
     },
     keyframes: {

@@ -13,12 +13,17 @@ test("足りない項目や形の違う項目は、空の値で補う", () => {
     deploy: { state: "", version: "", at: "" },
     running: 0,
     waiting: 0,
+    permissions: 0,
     unanswered: 0,
   });
   expect(parse({ errors: [null, { kind: "a" }] })?.errors).toEqual([
     { at: "", kind: "" },
     { at: "", kind: "a" },
   ]);
+});
+
+test("質問と未対応の項目は、合わせて返事待ちに数える", () => {
+  expect(parse({ health: { unanswered: 9, questions: 1, items: 2 } })?.health?.unanswered).toBe(3);
 });
 
 test("長い文字は 100 字で切り、エラーは最後の 20 件だけを残す", () => {

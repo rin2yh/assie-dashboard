@@ -19,25 +19,31 @@ import { token } from "../styled-system/tokens";
 import type { Look, Process } from "./processes";
 import { toned } from "./tone";
 
-const RADIUS = 28;
+const RADIUS = 23;
 const SIZE = RADIUS * 2;
 const HANDLE = { y: RADIUS, width: 0, height: 0 };
-const HANDLES = [
-  { ...HANDLE, type: "target" as const, position: Position.Left, x: -5 },
-  { ...HANDLE, type: "source" as const, position: Position.Right, x: SIZE + 3 },
+const handles = (half: number) => [
+  { ...HANDLE, type: "target" as const, position: Position.Left, x: RADIUS - half - 5 },
+  { ...HANDLE, type: "source" as const, position: Position.Right, x: RADIUS + half + 3 },
 ];
-const BOUNDS = { x: 0, y: 0, width: 320, height: 228 };
+const counted = (count = 0) => (count > 99 ? "99+" : String(count));
+const widthOf = (value: string) => 12 + value.length * 6;
+const BOUNDS = { x: 0, y: 0, width: 320, height: 256 };
 const ZOOM = { min: 0.1, max: 4 };
 
-type ProcessNode = Node<{ process: Process }, "process">;
-type LinkEdge = Edge<{ look: Look }, "link">;
+type ProcessNode = Node<{ process: Process }, "process" | "queue">;
+type LinkEdge = Edge<{ look: Look; plain?: boolean }, "link">;
 
 const subscribe = () => () => {};
-const short = (v: string) => (v.length > 9 ? `${v.slice(0, 8)}…` : v);
+const short = (v: string) => (v.length > 8 ? `${v.slice(0, 7)}…` : v);
 const summary = ({ name, version, look, note, waiting }: Process) =>
-  [name, version, look.label, note, waiting ? `順番待ち ${waiting} 件` : ""]
-    .filter(Boolean)
-    .join(" ");
+  [name, version, look.label, note, waiting ? `${waiting} 件` : ""].filter(Boolean).join(" ");
+
+function Handles({ half }: { half: number }) {
+  return handles(half).map(({ type, position, x, y }) => (
+    <Handle key={type} type={type} position={position} style={{ left: x, top: y }} />
+  ));
+}
 
 function Eye() {
   return (
@@ -56,34 +62,80 @@ function Eye() {
   );
 }
 
-function Badge({ count }: { count: number }) {
-  const value = count > 99 ? "99+" : String(count);
-  const width = 12 + value.length * 6;
+function Prompt() {
   return (
-    <g transform="translate(20 -20)">
-      <rect
-        className={css({ fill: "info", stroke: "bg", strokeWidth: "2" })}
-        x={-width / 2}
-        y={-9}
-        width={width}
-        height={18}
-        rx={9}
-      />
-      <text className={css({ fill: "card", fontWeight: "700" })} y={4}>
-        {value}
-      </text>
-    </g>
+    <path
+      className={css({
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "2.5",
+        strokeLinecap: "round",
+        strokeLinejoin: "round",
+      })}
+      d="M-9 -6L-3 0L-9 6M1 6H9"
+    />
+  );
+}
+
+const icons = new Map([
+  ["watch", <Eye key="watch" />],
+  ["claude", <Prompt key="claude" />],
+]);
+
+function Queue({ data: { process } }: NodeProps<ProcessNode>) {
+  const value = counted(process.waiting);
+  const half = widthOf(value) / 2;
+  return (
+    <>
+      <Handles half={half} />
+      <svg
+        className={css({
+          display: "block",
+          overflow: "visible",
+          fontSize: "11px",
+          fontWeight: "700",
+          textAnchor: "middle",
+          animation: "enter 0.9s ease-in-out",
+        })}
+        width={SIZE}
+        height={SIZE}
+        viewBox={`${-RADIUS} ${-RADIUS} ${SIZE} ${SIZE}`}
+      >
+        <title>{summary(process)}</title>
+        <rect
+          className={css({ fill: "info" })}
+          x={-half}
+          y={-9}
+          width={half * 2}
+          height={18}
+          rx={9}
+        />
+        <text className={css({ fill: "card" })} y={4}>
+          {value}
+        </text>
+        <text
+          className={css({
+            fill: "info",
+            fontSize: "9.5px",
+            stroke: "bg",
+            strokeWidth: "3",
+            paintOrder: "stroke",
+          })}
+          y={21}
+        >
+          {process.name}
+        </text>
+      </svg>
+    </>
   );
 }
 
 function Circle({ data: { process } }: NodeProps<ProcessNode>) {
-  const { name, version, look, note, waiting } = process;
+  const { id, name, version = "", look, note } = process;
   const lost = look.tone === "quiet" || look.tone === "bad";
   return (
     <>
-      {HANDLES.map(({ type, position, x, y }) => (
-        <Handle key={type} type={type} position={position} style={{ left: x, top: y }} />
-      ))}
+      <Handles half={RADIUS} />
       <svg
         className={cx(
           toned({ tone: look.tone }),
@@ -118,23 +170,29 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
           })}
           r={RADIUS}
         />
-        {version === undefined ? (
-          <Eye />
-        ) : (
-          <text className={css({ fill: "text", fontSize: "12px", fontWeight: "700" })} y={4}>
+        {icons.get(id.split(" ")[0] ?? "") ?? (
+          <text className={css({ fill: "text", fontSize: "11px", fontWeight: "700" })} y={4}>
             {short(version)}
           </text>
         )}
-        <text className={css({ fill: "text", fontWeight: "600" })} y={43}>
+        <text className={css({ fill: "text", fontWeight: "600" })} y={38}>
           {name}
         </text>
-        <text className={css({ fill: "currentColor", fontWeight: "600" })} y={57}>
+        <text className={css({ fill: "currentColor", fontWeight: "600" })} y={52}>
           {look.label}
         </text>
-        <text className={css({ fill: "sub", fontSize: "9.5px" })} y={70}>
+        <text
+          className={css({
+            fill: "sub",
+            fontSize: "9.5px",
+            stroke: "bg",
+            strokeWidth: "3",
+            paintOrder: "stroke",
+          })}
+          y={65}
+        >
           {note}
         </text>
-        {waiting ? <Badge count={waiting} /> : null}
       </svg>
     </>
   );
@@ -151,6 +209,7 @@ function Link({ data, markerEnd, ...ends }: EdgeProps<LinkEdge>) {
   const [path] = getBezierPath(ends);
   if (!data) return null;
   const { tone, flows } = data.look;
+  const moves = flows && !data.plain;
   return (
     <g className={cx(toned({ tone }), css({ animation: "appear 0.9s ease-in-out" }))}>
       <path
@@ -158,14 +217,14 @@ function Link({ data, markerEnd, ...ends }: EdgeProps<LinkEdge>) {
           stroke,
           css({
             strokeWidth: "2",
-            strokeOpacity: flows ? "0.35" : "0.8",
+            strokeOpacity: moves ? "0.35" : "0.8",
             strokeDasharray: flows ? undefined : "2 6",
           }),
         )}
         d={path}
         markerEnd={markerEnd}
       />
-      {flows && (
+      {moves && (
         <path
           className={cx(
             stroke,
@@ -182,18 +241,18 @@ function Link({ data, markerEnd, ...ends }: EdgeProps<LinkEdge>) {
   );
 }
 
-const nodeTypes = { process: Circle };
+const nodeTypes = { process: Circle, queue: Queue };
 const edgeTypes = { link: Link };
 
 export function toNodes(list: Process[]): ProcessNode[] {
   return list.map((process) => ({
     id: process.id,
-    type: "process",
+    type: process.waiting ? "queue" : "process",
     position: { x: process.x - RADIUS, y: process.y - RADIUS },
     width: SIZE,
     height: SIZE,
     measured: { width: SIZE, height: SIZE },
-    handles: HANDLES,
+    handles: handles(process.waiting ? widthOf(counted(process.waiting)) / 2 : RADIUS),
     data: { process },
   }));
 }
@@ -206,12 +265,14 @@ export function toEdges(list: Process[]): LinkEdge[] {
           type: "link",
           source: link.from,
           target: id,
-          data: { look: link.look },
-          markerEnd: {
-            type: MarkerType.Arrow,
-            color: token.var(`colors.${link.look.tone}`),
-            strokeWidth: 1.6,
-          },
+          data: { look: link.look, plain: link.plain },
+          markerEnd: link.plain
+            ? undefined
+            : {
+                type: MarkerType.Arrow,
+                color: token.var(`colors.${link.look.tone}`),
+                strokeWidth: 1.6,
+              },
         }
       : [],
   );
@@ -290,7 +351,7 @@ export function Diagram({ list }: { list: Process[] }) {
   return (
     <div
       className={css({
-        aspectRatio: "320 / 228",
+        aspectRatio: "320 / 256",
         _motionReduce: { "& *": { animation: "none!", transition: "none!" } },
       })}
     >

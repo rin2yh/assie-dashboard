@@ -59,7 +59,7 @@ function Row({ name, value }: { name: string; value: string }) {
   );
 }
 
-function Count({ name, value }: { name: string; value: number }) {
+function Count({ name, value, asks }: { name: string; value: number; asks?: Tone }) {
   return (
     <div
       className={css({
@@ -70,7 +70,14 @@ function Count({ name, value }: { name: string; value: number }) {
       })}
     >
       <dt className={css({ fontSize: "0.8rem", color: "sub" })}>{name}</dt>
-      <dd className={css({ fontSize: "1.75rem", fontWeight: "700" })}>{value}</dd>
+      <dd
+        className={cx(
+          asks && value > 0 && toned({ tone: asks }),
+          css({ fontSize: "1.75rem", fontWeight: "700" }),
+        )}
+      >
+        {value}
+      </dd>
     </div>
   );
 }
@@ -108,11 +115,12 @@ function Counts({ health }: { health: Health }) {
   return (
     <Card title="件数">
       <dl
-        className={css({ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.5rem" })}
+        className={css({ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "0.5rem" })}
       >
         <Count name="作業中" value={health.running} />
         <Count name="順番待ちの依頼" value={health.waiting} />
-        <Count name="要対応" value={health.unanswered} />
+        <Count name="許可待ち" value={health.permissions} asks="ask" />
+        <Count name="返事待ち" value={health.unanswered} asks="warn" />
       </dl>
     </Card>
   );

@@ -19,10 +19,13 @@ const health = v.pipe(
     deploy: v.fallback(v.nullable(deploy), null),
     running: count,
     waiting: count,
-    unanswered: count,
+    permissions: count,
+    questions: count,
+    items: count,
   }),
-  v.transform(({ supervisor_version, started_at, ...rest }) => ({
+  v.transform(({ supervisor_version, started_at, questions, items, ...rest }) => ({
     ...rest,
+    unanswered: questions + items,
     supervisorVersion: supervisor_version,
     startedAt: started_at,
   })),

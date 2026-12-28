@@ -1,6 +1,6 @@
 import { cva } from "../styled-system/css";
 
-export type Tone = "good" | "warn" | "bad" | "quiet" | "info";
+export type Tone = "good" | "warn" | "bad" | "quiet" | "info" | "ask";
 
 export const toned = cva({
   base: { transition: "color 0.9s ease-in-out" },
@@ -11,6 +11,7 @@ export const toned = cva({
       bad: { color: "bad" },
       quiet: { color: "quiet" },
       info: { color: "info" },
+      ask: { color: "ask" },
     },
   },
 });
