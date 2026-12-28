@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { App } from "./App";
 import { parseReport } from "./report";
@@ -79,4 +80,23 @@ test.for<[name: string, report: object | null, shown?: { silence?: number; stale
   const entry = report && { receivedAt: NOW - silence, report };
   await render(<App snapshot={{ build: "", now: NOW, entry }} stale={stale} />);
   await expect(document.body).toMatchScreenshot(`${name}-${SCHEME}`);
+});
+
+test("error-open", async () => {
+  document.documentElement.lang = "ja";
+  const kind = "長い名前のエラーでも、表では 1 行で省き、押すと全文を出す";
+  const report = parseReport(
+    JSON.stringify({
+      ...calm,
+      errors: [
+        { ...resolved, kind },
+        { ...fixing, kind },
+      ],
+    }),
+  );
+  if (!report) throw new Error("no report");
+  const entry = { receivedAt: NOW, report };
+  await render(<App snapshot={{ build: "", now: NOW, entry }} stale={false} />);
+  document.querySelector<HTMLElement>("tbody tr")?.click();
+  await expect(page.getByRole("dialog")).toMatchScreenshot(`error-open-${SCHEME}`);
 });

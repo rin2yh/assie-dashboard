@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { css, cx } from "../styled-system/css";
 import { ago, time } from "./format";
 import { Diagram } from "./Diagram";
@@ -15,11 +15,31 @@ const STATES: Record<State, { tone: Tone; label: string; note: string }> = {
   down: { tone: "bad", label: "停止中", note: "再起動の結果は DM に届きます" },
 };
 
-const HANDLED: Record<FailureStatus, { tone: Tone; label: string }> = {
-  unchecked: { tone: "bad", label: "未確認" },
-  investigating: { tone: "warn", label: "調査中" },
-  fixing: { tone: "info", label: "対応中" },
-  resolved: { tone: "good", label: "✓ 解消済み" },
+const HANDLED: Record<FailureStatus, { tone: Tone; label: string; icon: string; note: string }> = {
+  unchecked: {
+    tone: "bad",
+    label: "未確認",
+    icon: "M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 7.5v5.5M12 16.5v.01",
+    note: "まだ調べていません",
+  },
+  investigating: {
+    tone: "warn",
+    label: "調査中",
+    icon: "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 0 0 0-13M15.5 15.5l5 5",
+    note: "原因を調べています",
+  },
+  fixing: {
+    tone: "info",
+    label: "対応中",
+    icon: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
+    note: "原因が分かり、直しています（反映待ちを含む）",
+  },
+  resolved: {
+    tone: "good",
+    label: "解消済み",
+    icon: "M4.5 12.5l5 5l10-11",
+    note: "直ったことを確かめました",
+  },
 };
 
 const sub = css({ color: "sub" });
@@ -33,6 +53,7 @@ function Card({ title, children }: { title?: string; children: ReactNode }) {
         border: "1px solid token(colors.line)",
         borderRadius: "0.75rem",
         padding: "1rem",
+        minWidth: "0",
       })}
     >
       {title && (
@@ -134,47 +155,155 @@ function Counts({ health }: { health: Health }) {
   );
 }
 
-function Trouble({ failure: { at, kind, status } }: { failure: Failure }) {
-  const { tone, label } = HANDLED[status];
+const cell = css({ py: "0.25rem", whiteSpace: "nowrap" });
+const small = css({ fontSize: "0.8rem" });
+
+function Handled({ status, named }: { status: FailureStatus; named?: boolean }) {
+  const { tone, label, icon } = HANDLED[status];
   return (
-    <li
+    <span
       className={cx(
-        item,
-        css({ display: "flex", justifyContent: "space-between", gap: "0.75rem" }),
+        toned({ tone }),
+        css({ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontWeight: "700" }),
       )}
     >
-      <span className={cx(status === "resolved" && sub, css({ minWidth: "0" }))}>
-        <time className={sub}>{time(at)}</time>
-        {` ${kind}`}
-      </span>
-      <span
-        className={cx(
-          toned({ tone }),
-          css({ flex: "none", fontSize: "0.8rem", lineHeight: "1.6rem", fontWeight: "700" }),
-        )}
+      <svg
+        viewBox="0 0 24 24"
+        role={named ? undefined : "img"}
+        aria-hidden={named}
+        aria-label={named ? undefined : label}
+        className={css({
+          width: "1.15rem",
+          height: "1.15rem",
+          fill: "none",
+          stroke: "currentColor",
+          strokeWidth: "2.25",
+          strokeLinecap: "round",
+          strokeLinejoin: "round",
+        })}
       >
-        {label}
-      </span>
-    </li>
+        <path d={icon} />
+      </svg>
+      {named && label}
+    </span>
   );
 }
 
+function Detail({ failure, onClose }: { failure: Failure; onClose: () => void }) {
+  const { at, kind, status } = failure;
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label="エラーの詳細"
+      onClose={onClose}
+      closedby="any"
+      className={css({
+        margin: "auto",
+        width: "calc(100% - 2rem)",
+        maxWidth: "24rem",
+        maxHeight: "80dvh",
+        overflowY: "auto",
+        bg: "card",
+        color: "inherit",
+        border: "1px solid token(colors.line)",
+        borderRadius: "0.75rem",
+        _backdrop: { bg: "rgb(0 0 0 / 0.6)" },
+      })}
+    >
+      <div className={css({ padding: "1rem" })}>
+        <p className={css({ fontWeight: "700", overflowWrap: "anywhere" })}>{kind}</p>
+        <p className={css({ mt: "0.5rem" })}>
+          <Handled status={status} named />
+          <span className={cx(sub, small, css({ display: "block", mt: "0.25rem" }))}>
+            {HANDLED[status].note}
+          </span>
+        </p>
+        <p className={cx(sub, small, css({ mt: "0.25rem" }))}>{time(at)} に発生</p>
+        <button
+          type="button"
+          onClick={() => dialog.current?.close()}
+          className={css({
+            mt: "1rem",
+            width: "100%",
+            py: "0.5rem",
+            border: "1px solid token(colors.line)",
+            borderRadius: "0.5rem",
+            cursor: "pointer",
+          })}
+        >
+          閉じる
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+const keyOf = ({ at, kind }: Failure) => `${at} ${kind}`;
+
 function Errors({ errors }: { errors: Failure[] }) {
+  const [opened, open] = useState("");
+  const shown = errors.find((e) => keyOf(e) === opened);
   return (
     <Card title="最近のエラー">
-      <div
-        className={css({ maxHeight: "7.35rem", overflowY: "auto" })}
-        tabIndex={0}
-        role="region"
-        aria-label="最近のエラー"
-      >
-        <ul>
-          {errors.length === 0 && <li className={item}>ありません</li>}
-          {errors.toReversed().map((e, i) => (
-            <Trouble key={i} failure={e} />
-          ))}
-        </ul>
-      </div>
+      {errors.length === 0 ? (
+        <p className={item}>ありません</p>
+      ) : (
+        <div
+          className={css({ maxHeight: "12rem", overflowY: "auto" })}
+          tabIndex={0}
+          role="region"
+          aria-label="最近のエラー"
+        >
+          <table
+            className={css({ width: "100%", tableLayout: "fixed", borderCollapse: "collapse" })}
+          >
+            <thead className={cx(sub, css({ fontSize: "0.6rem" }))}>
+              <tr>
+                <th className={cx(cell, css({ width: "1.75rem", textAlign: "left" }))}>状態</th>
+                <th className={cx(cell, css({ textAlign: "left" }))}>内容</th>
+                <th className={cx(cell, css({ width: "3.75rem", textAlign: "right" }))}>時刻</th>
+              </tr>
+            </thead>
+            <tbody>
+              {errors.toReversed().map((e) => (
+                <tr
+                  key={keyOf(e)}
+                  onClick={() => open(keyOf(e))}
+                  className={css({ borderTop: "1px solid token(colors.line)", cursor: "pointer" })}
+                >
+                  <td className={cx(cell, css({ lineHeight: "0" }))}>
+                    <Handled status={e.status} />
+                  </td>
+                  <td className={cx(cell, css({ pr: "0.5rem" }))}>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      className={cx(
+                        e.status === "resolved" && sub,
+                        css({
+                          display: "block",
+                          width: "100%",
+                          textAlign: "left",
+                          truncate: true,
+                          cursor: "pointer",
+                        }),
+                      )}
+                    >
+                      {e.kind}
+                    </button>
+                  </td>
+                  <td className={cx(cell, sub, css({ fontSize: "0.6rem", textAlign: "right" }))}>
+                    <time>{time(e.at)}</time>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {shown && <Detail failure={shown} onClose={() => open("")} />}
     </Card>
   );
 }
