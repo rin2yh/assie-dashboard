@@ -53,17 +53,19 @@ test("見張りの線にだけ、矢印を付けない", () => {
   expect(arrows).toEqual([false, true]);
 });
 
-const waiting = (state: State = "up", reported = true, count = 2) =>
-  toEdges(processes({ ...HEALTH, running: 2, waiting: count }, state, reported))
-    .filter((e) => e.data?.waiting)
-    .map((e) => `${e.source}>${e.target} ${e.data?.waiting}`);
+const links = (health: Partial<Health>, state: State = "up", reported = true) =>
+  toEdges(processes({ ...HEALTH, ...health }, state, reported))
+    .slice(2)
+    .map(({ source, target }) => `${source}>${target}`);
 
-test("順番待ちの件数は、ワーカーが動作中のときだけ、claude の手前の線に出す", () => {
-  expect(waiting()).toEqual(["worker v0.8.0>claude 2 2"]);
-  expect(waiting("up", true, 0)).toEqual([]);
-  expect(waiting("silent")).toEqual([]);
-  expect(waiting("down")).toEqual([]);
-  expect(waiting("up", false)).toEqual([]);
+test("順番待ちは 1 つの列にし、そこから claude へ分ける", () => {
+  const both = { running: 2, waiting: 2 };
+  expect(links(both)).toEqual(["worker v0.8.0>queue", "queue>claude 1", "queue>claude 2"]);
+  expect(links({ waiting: 2 })).toEqual(["worker v0.8.0>queue"]);
+  expect(links({ running: 2 })).toEqual(["worker v0.8.0>claude 1", "worker v0.8.0>claude 2"]);
+  expect(links(both, "silent")).toEqual([]);
+  expect(links(both, "down")).toEqual([]);
+  expect(links(both, "up", false)).toEqual([]);
 });
 
 const work = (health: Partial<Health>, state: State = "up", reported = true) =>
@@ -82,7 +84,7 @@ test("動いている claude の数だけ丸を並べ、許可待ちのものを
   ]);
   expect(work({ running: 1, permissions: 2 })).toEqual(["ワーカー 動作中", "claude 許可待ち"]);
   expect(work({ permissions: 1 })).toEqual(["ワーカー 動作中", "claude 許可待ち"]);
-  expect(work({ running: 5 })).toEqual(["ワーカー 動作中", "claude", "claude", "claude ほか 2"]);
+  expect(work({ running: 5 })).toEqual(["ワーカー 動作中", "claude", "claude", "claude +2"]);
   expect(work({ running: 1, deploy })).toEqual([
     "旧ワーカー 動作中",
     "claude",

@@ -20,7 +20,7 @@ test.for<[name: string, report: object | null, shown?: { silence?: number; stale
   ["no-health", { state: "up" }],
   ["calm", calm],
   ["asking", asking],
-  ["busy", { ...asking, health: { ...asking.health, running: 3 } }],
+  ["busy", { ...asking, health: { ...asking.health, running: 5 } }],
   ["preparing", { ...REPORT, health: deploy("preparing") }],
   ["waiting", REPORT],
   ["failed", { ...REPORT, health: deploy("failed") }],
