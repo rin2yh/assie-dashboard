@@ -15,11 +15,30 @@ test("足りない項目や形の違う項目は、空の値で補う", () => {
     waiting: 0,
     permissions: 0,
     unanswered: 0,
+    works: [],
   });
   expect(parse({ errors: [null, { kind: "a" }] })?.errors).toEqual([
     { at: "", kind: "" },
     { at: "", kind: "a" },
   ]);
+});
+
+const works = (list: unknown) => parse({ health: { works: list } })?.health?.works;
+
+test("作業は形の違う項目を空の値で補い、はじめの 20 件だけを残す", () => {
+  const empty = { kind: "", name: "", item: 0, startedAt: "", asking: false };
+  expect(works({})).toEqual([]);
+  expect(works([null, { kind: 1, item: -1, asking: "yes" }])).toEqual([empty, empty]);
+  const sent = { kind: "item", name: "x".repeat(101), item: 83, started_at: "t", asking: true };
+  const kept = works(Array.from({ length: 21 }, () => ({ ...sent, title: "秘密" })));
+  expect(kept).toHaveLength(20);
+  expect(kept?.[0]).toEqual({
+    kind: "item",
+    name: "x".repeat(100),
+    item: 83,
+    startedAt: "t",
+    asking: true,
+  });
 });
 
 test("質問と未対応の項目は、合わせて返事待ちに数える", () => {

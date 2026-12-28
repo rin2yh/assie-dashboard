@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { toEdges, toNodes } from "./Diagram";
-import { processes } from "./processes";
-import type { Health, State } from "./report";
+import { describe, processes } from "./processes";
+import type { Health, State, Work } from "./report";
 
 const HEALTH: Health = {
   version: "v0.8.0",
@@ -12,6 +12,7 @@ const HEALTH: Health = {
   waiting: 0,
   permissions: 0,
   unanswered: 0,
+  works: [],
 };
 
 const edges = (deploy?: string, state: State = "up", reported = true) => {
@@ -89,6 +90,57 @@ test("動いている claude の数だけ丸を並べ、許可待ちのものを
     "旧ワーカー 動作中",
     "claude",
     "新ワーカー 切り替え待ち",
+  ]);
+});
+
+const doing = (kind: string, rest: Partial<Work> = {}): Work => ({
+  kind,
+  name: "",
+  item: 0,
+  startedAt: "",
+  asking: false,
+  ...rest,
+});
+
+test("作業が届けば、丸に種類の名前を出し、許可待ちのものを先に並べる", () => {
+  const works = [
+    doing("routine", { name: "メール" }),
+    doing("item", { item: 83, asking: true }),
+    doing("channel", { name: "core" }),
+    doing("dm"),
+    doing("new"),
+  ];
+  const all = { running: 5, permissions: 1, works };
+  expect(work(all).slice(1)).toEqual(["承認の実行 許可待ち", "ルーティン", "チャンネル +2"]);
+  const part = { ...all, permissions: 0, works: works.slice(3) };
+  expect(work(part).slice(1)).toEqual(["DM", "claude", "claude +2"]);
+  const titles = processes({ ...HEALTH, ...all }, "up", true).map(({ title }) => title);
+  expect(titles.slice(3)).toEqual([
+    "承認の実行 #83",
+    "ルーティン「メール」",
+    "#core の依頼 ほか 2 件",
+  ]);
+  expect(work(all, "silent")).toEqual(["ワーカー 応答なし"]);
+});
+
+test("一覧のどの作業も許可待ちでないのに件数があれば、名前のない許可待ちを先頭に足す", () => {
+  const works = [doing("dm")];
+  expect(work({ running: 1, permissions: 1, works }).slice(1)).toEqual(["claude 許可待ち", "DM"]);
+  const twice = [doing("dm"), doing("item", { asking: true })];
+  expect(work({ running: 2, permissions: 2, works: twice }).slice(1)).toEqual([
+    "承認の実行 許可待ち",
+    "DM",
+  ]);
+});
+
+test("作業の名前や番号が分からなければ、種類だけを出す", () => {
+  const names = ["dm", "channel", "routine", "item", "new"].map((kind) => describe(doing(kind)));
+  expect(names).toEqual([
+    "DM の会話",
+    "チャンネルの依頼",
+    "ルーティン",
+    "承認の実行",
+    "そのほかの作業",
   ]);
 });
 

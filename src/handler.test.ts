@@ -64,12 +64,23 @@ test("送られた状態を出す", async () => {
     "切り替え待ち 12/24 20:00",
     ">1</dd>",
     ">2</dd>",
-    "claude 許可待ち",
+    "承認の実行 #83 許可待ち",
     "12/24 18:30",
     "reflect",
   ]) {
     expect(html).toContain(want);
   }
+});
+
+test("作業の一覧が届く前に残した状態も、そのまま出す", async () => {
+  const latest = memory();
+  await send(post(JSON.stringify(REPORT)), latest);
+  const entry = await latest.get();
+  expect(entry?.report.health?.works).toHaveLength(4);
+  Reflect.deleteProperty(entry?.report.health ?? {}, "works");
+  const html = await (await send(get(), latest)).text();
+  expect(html).toContain("claude 許可待ち");
+  expect(html).not.toContain("動いている作業");
 });
 
 test("報告が途切れたら、動作中とは出さない", async () => {
@@ -141,7 +152,12 @@ test("スクリプトが動かなくても、それぞれのプロセスの状�
   const waiting = { state: "waiting", version: "v0.9.0", at };
   const up = ["見張り 動作中", "親プロセス v0.7.4 動作中"];
   const old = "旧ワーカー v0.8.0 動作中 12/24 19:12 起動";
-  const claude = ["順番待ち 2 件", "claude 許可待ち"];
+  const claude = [
+    "順番待ち 2 件",
+    "承認の実行 #83 許可待ち",
+    "ルーティン「問い合わせメール」",
+    "#core-general の依頼 ほか 1 件",
+  ];
   expect(await nodes()).toEqual([...up, "ワーカー v0.8.0 動作中 12/24 19:12 起動", ...claude]);
   expect(await nodes({ state: "preparing", at })).toEqual([
     ...up,
