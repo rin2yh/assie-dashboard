@@ -137,19 +137,12 @@ function Trouble({ failure: { at, kind, status } }: { failure: Failure }) {
   const { tone, label } = HANDLED[status];
   return (
     <li
-      className={css({
-        display: "flex",
-        justifyContent: "space-between",
-        gap: "0.75rem",
-        py: "0.25rem",
-      })}
+      className={cx(
+        item,
+        css({ display: "flex", justifyContent: "space-between", gap: "0.75rem" }),
+      )}
     >
-      <span
-        className={cx(
-          status === "resolved" && sub,
-          css({ minWidth: "0", overflowWrap: "anywhere" }),
-        )}
-      >
+      <span className={cx(status === "resolved" && sub, css({ minWidth: "0" }))}>
         <time className={sub}>{time(at)}</time>
         {` ${kind}`}
       </span>

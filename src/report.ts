@@ -111,7 +111,7 @@ export function fillStored(entry: Entry): Entry {
     report: {
       ...entry.report,
       health: kept && { ...ADDED, ...kept },
-      errors: errors.map(({ at, kind, status = "unchecked" }) => ({ at, kind, status })),
+      errors: v.parse(v.array(failure), errors),
     },
   };
 }

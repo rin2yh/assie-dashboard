@@ -39,11 +39,7 @@ const busy = {
   ],
 };
 const old = { ...asking.health, running: 5, works: undefined };
-const handled = [
-  ...REPORT.errors,
-  { at: REPORT.last_alive, kind: "a status this page does not know", status: "new" },
-  { at: REPORT.last_alive, kind: "from an assie without the status" },
-];
+const [resolved, fixing, investigating, unchecked] = REPORT.errors;
 const errors = Array.from({ length: 20 }, (_, i) => ({ at: REPORT.last_alive, kind: `e${i + 1}` }));
 
 test.for<[name: string, report: object | null, shown?: { silence?: number; stale?: boolean }]>([
@@ -61,7 +57,14 @@ test.for<[name: string, report: object | null, shown?: { silence?: number; stale
   ["unknown", REPORT, { silence: 4 * MINUTE }],
   ["stale", calm, { stale: true }],
   ["errors", { ...calm, errors }],
-  ["error-status", { ...calm, errors: handled }],
+  ["error-handled", { ...calm, errors: [resolved, fixing] }],
+  [
+    "error-unhandled",
+    {
+      ...calm,
+      errors: [investigating, { ...unchecked, status: "new" }, { ...unchecked, status: undefined }],
+    },
+  ],
 ])("%s", async ([name, input, { silence = 0, stale = false } = {}]) => {
   document.documentElement.lang = "ja";
   const report = parseReport(JSON.stringify(input));
