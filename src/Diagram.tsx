@@ -181,7 +181,16 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
         <text className={css({ fill: "currentColor", fontWeight: "600" })} y={52}>
           {look.label}
         </text>
-        <text className={css({ fill: "sub", fontSize: "9.5px" })} y={65}>
+        <text
+          className={css({
+            fill: "sub",
+            fontSize: "9.5px",
+            stroke: "bg",
+            strokeWidth: "3",
+            paintOrder: "stroke",
+          })}
+          y={65}
+        >
           {note}
         </text>
       </svg>
