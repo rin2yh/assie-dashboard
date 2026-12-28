@@ -1,9 +1,7 @@
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import useSWR from "swr";
-import { fetchLatest } from "./latest";
+import { fetchLatest, nextFetch } from "./latest";
 import type { Snapshot } from "./report";
-
-const EVERY = 60 * 1000;
 
 export function useSnapshot(initial: Snapshot): { snapshot: Snapshot; stale: boolean } {
   const last = useRef(initial);
@@ -19,10 +17,16 @@ export function useSnapshot(initial: Snapshot): { snapshot: Snapshot; stale: boo
     }
   }
 
+  const refreshInterval = useCallback(
+    (shown?: { snapshot: Snapshot; stale: boolean }) =>
+      nextFetch(shown?.snapshot ?? initial, shown?.stale ?? false),
+    [initial],
+  );
+
   const { data } = useSWR("/latest", refresh, {
     fallbackData: { snapshot: initial, stale: false },
     revalidateOnMount: false,
-    refreshInterval: EVERY,
+    refreshInterval,
     isOnline: () => true,
   });
   return data;
