@@ -30,8 +30,10 @@ const work = v.fallback(
 
 const works = v.pipe(
   v.fallback(v.array(v.unknown()), []),
-  v.transform((list) => list.slice(0, MAX_WORKS)),
   v.array(work),
+  v.transform((list) =>
+    list.toSorted((a, b) => Number(b.asking) - Number(a.asking)).slice(0, MAX_WORKS),
+  ),
 );
 
 const health = v.pipe(
