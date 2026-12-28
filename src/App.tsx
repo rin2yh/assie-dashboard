@@ -15,11 +15,11 @@ const STATES: Record<State, { tone: Tone; label: string; note: string }> = {
   down: { tone: "bad", label: "停止中", note: "再起動の結果は DM に届きます" },
 };
 
-const HANDLED: Record<FailureStatus, { tone: Tone; label: string }> = {
-  unchecked: { tone: "bad", label: "未確認" },
-  investigating: { tone: "warn", label: "調査中" },
-  fixing: { tone: "info", label: "対応中" },
-  resolved: { tone: "good", label: "✓ 解消済み" },
+const HANDLED: Record<FailureStatus, { tone: Tone; label: string; note: string }> = {
+  unchecked: { tone: "bad", label: "未確認", note: "まだ調べていません" },
+  investigating: { tone: "warn", label: "調査中", note: "原因を調べています" },
+  fixing: { tone: "info", label: "対応中", note: "原因が分かり、直しています（反映待ちを含む）" },
+  resolved: { tone: "good", label: "✓ 解消済み", note: "直ったことを確かめました" },
 };
 
 const sub = css({ color: "sub" });
@@ -33,6 +33,7 @@ function Card({ title, children }: { title?: string; children: ReactNode }) {
         border: "1px solid token(colors.line)",
         borderRadius: "0.75rem",
         padding: "1rem",
+        minWidth: "0",
       })}
     >
       {title && (
@@ -135,26 +136,54 @@ function Counts({ health }: { health: Health }) {
 }
 
 function Trouble({ failure: { at, kind, status } }: { failure: Failure }) {
-  const { tone, label } = HANDLED[status];
+  const { tone, label, note } = HANDLED[status];
   return (
-    <li
-      className={cx(
-        item,
-        css({ display: "flex", justifyContent: "space-between", gap: "0.75rem" }),
-      )}
-    >
-      <span className={cx(status === "resolved" && sub, css({ minWidth: "0" }))}>
-        <time className={sub}>{time(at)}</time>
-        {` ${kind}`}
-      </span>
-      <span
-        className={cx(
-          toned({ tone }),
-          css({ flex: "none", fontSize: "0.8rem", lineHeight: "1.6rem", fontWeight: "700" }),
-        )}
-      >
-        {label}
-      </span>
+    <li>
+      <details>
+        <summary
+          className={css({
+            display: "flex",
+            alignItems: "baseline",
+            gap: "0.5rem",
+            py: "0.25rem",
+            cursor: "pointer",
+            listStyle: "none",
+            "&::-webkit-details-marker": { display: "none" },
+          })}
+        >
+          <span
+            aria-hidden
+            className={cx(
+              sub,
+              css({
+                flex: "none",
+                fontSize: "0.7rem",
+                "details[open] &": { transform: "rotate(90deg)" },
+              }),
+            )}
+          >
+            ▶
+          </span>
+          <span
+            className={cx(
+              toned({ tone }),
+              css({ flex: "none", width: "4.5rem", fontSize: "0.8rem", fontWeight: "700" }),
+            )}
+          >
+            {label}
+          </span>
+          <span
+            className={cx(status === "resolved" && sub, css({ minWidth: "0", truncate: true }))}
+          >
+            <time className={sub}>{time(at)}</time>
+            {` ${kind}`}
+          </span>
+        </summary>
+        <div className={css({ pl: "1.25rem", pb: "0.5rem", fontSize: "0.9rem" })}>
+          <p className={css({ overflowWrap: "anywhere" })}>{kind}</p>
+          <p className={sub}>{note}</p>
+        </div>
+      </details>
     </li>
   );
 }
@@ -163,15 +192,15 @@ function Errors({ errors }: { errors: Failure[] }) {
   return (
     <Card title="最近のエラー">
       <div
-        className={css({ maxHeight: "7.35rem", overflowY: "auto" })}
+        className={css({ maxHeight: "12rem", overflowY: "auto" })}
         tabIndex={0}
         role="region"
         aria-label="最近のエラー"
       >
         <ul>
           {errors.length === 0 && <li className={item}>ありません</li>}
-          {errors.toReversed().map((e, i) => (
-            <Trouble key={i} failure={e} />
+          {errors.toReversed().map((e) => (
+            <Trouble key={`${e.at} ${e.kind}`} failure={e} />
           ))}
         </ul>
       </div>
