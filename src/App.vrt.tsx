@@ -12,7 +12,33 @@ const SCHEME = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "li
 const { health } = REPORT;
 const deploy = (state: string) => ({ ...health, deploy: { ...health.deploy, state } });
 const asking = { ...REPORT, health: { ...health, deploy: null }, errors: [] };
-const calm = { ...asking, health: { ...asking.health, permissions: 0, questions: 0, items: 0 } };
+const [routine, execution, channel, dm] = health.works;
+const calm = {
+  ...asking,
+  health: {
+    ...asking.health,
+    running: 1,
+    permissions: 0,
+    questions: 0,
+    items: 0,
+    works: [routine],
+  },
+};
+const busy = {
+  ...asking.health,
+  running: 7,
+  permissions: 2,
+  works: [
+    { ...routine, name: "スポンサーと登壇者からの問い合わせメールの確認と、返信の下書き" },
+    execution,
+    { ...channel, name: "2027-sponsor-and-speaker-relations-working-group" },
+    { ...execution, item: 12345, asking: false, started_at: "2026-12-23T09:00:00+09:00" },
+    { ...channel, name: "", asking: true },
+    dm,
+    { ...dm, kind: "new" },
+  ],
+};
+const old = { ...asking.health, running: 5, works: undefined };
 const errors = Array.from({ length: 20 }, (_, i) => ({ at: REPORT.last_alive, kind: `e${i + 1}` }));
 
 test.for<[name: string, report: object | null, shown?: { silence?: number; stale?: boolean }]>([
@@ -20,7 +46,8 @@ test.for<[name: string, report: object | null, shown?: { silence?: number; stale
   ["no-health", { state: "up" }],
   ["calm", calm],
   ["asking", asking],
-  ["busy", { ...asking, health: { ...asking.health, running: 5 } }],
+  ["busy", { ...asking, health: busy }],
+  ["old", { ...asking, health: old }],
   ["preparing", { ...REPORT, health: deploy("preparing") }],
   ["waiting", REPORT],
   ["failed", { ...REPORT, health: deploy("failed") }],

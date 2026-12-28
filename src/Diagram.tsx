@@ -36,8 +36,8 @@ type LinkEdge = Edge<{ look: Look; plain?: boolean }, "link">;
 
 const subscribe = () => () => {};
 const short = (v: string) => (v.length > 8 ? `${v.slice(0, 7)}…` : v);
-const summary = ({ name, version, look, note, waiting }: Process) =>
-  [name, version, look.label, note, waiting ? `${waiting} 件` : ""].filter(Boolean).join(" ");
+const summary = ({ name, title = name, version, look, note, waiting }: Process) =>
+  [title, version, look.label, note, waiting ? `${waiting} 件` : ""].filter(Boolean).join(" ");
 
 function Handles({ half }: { half: number }) {
   return handles(half).map(({ type, position, x, y }) => (

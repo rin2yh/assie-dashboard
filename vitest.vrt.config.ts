@@ -7,7 +7,7 @@ import { ENDPOINT } from "./vitest.browser.ts";
 const screen = (colorScheme: "light" | "dark", width: number) => ({
   browser: "chromium" as const,
   name: colorScheme,
-  viewport: { width, height: 1000 },
+  viewport: { width, height: 1400 },
   provider: playwright({
     connectOptions: { wsEndpoint: ENDPOINT, exposeNetwork: "<loopback>" },
     contextOptions: { colorScheme, reducedMotion: "reduce" },

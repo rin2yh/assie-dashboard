@@ -2,8 +2,8 @@ import { type ReactNode, useMemo } from "react";
 import { css, cx } from "../styled-system/css";
 import { ago, time } from "./format";
 import { Diagram } from "./Diagram";
-import { processes } from "./processes";
-import type { Entry, Failure, Health, Snapshot, State } from "./report";
+import { askingFirst, describe, lookOf, processes } from "./processes";
+import type { Entry, Failure, Health, Snapshot, State, Work } from "./report";
 import { type Tone, toned } from "./tone";
 
 const QUIET_AFTER = 3 * 60 * 1000;
@@ -149,19 +149,88 @@ function Errors({ errors }: { errors: Failure[] }) {
   );
 }
 
+function Doing({ work, now }: { work: Work; now: number }) {
+  const { tone, label } = lookOf(work);
+  const started = Date.parse(work.startedAt);
+  return (
+    <li
+      className={css({
+        display: "grid",
+        gridTemplateColumns: "auto 1fr",
+        columnGap: "0.5rem",
+        py: "0.25rem",
+      })}
+    >
+      <span
+        className={cx(
+          toned({ tone }),
+          css({
+            width: "0.75rem",
+            height: "0.75rem",
+            mt: "0.3rem",
+            borderRadius: "50%",
+            border: "2px solid currentColor",
+          }),
+        )}
+      />
+      <div
+        className={css({
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          columnGap: "0.75rem",
+          minWidth: "0",
+        })}
+      >
+        <span className={css({ fontSize: "0.9rem", overflowWrap: "anywhere", lineClamp: "2" })}>
+          {describe(work)}
+        </span>
+        <span className={css({ ml: "auto", fontSize: "0.8rem", lineHeight: "1.45rem" })}>
+          {label && (
+            <span className={cx(toned({ tone }), css({ fontWeight: "700", mr: "0.5rem" }))}>
+              {label}
+            </span>
+          )}
+          {!Number.isNaN(started) && <span className={sub}>{ago(now - started)}に開始</span>}
+        </span>
+      </div>
+    </li>
+  );
+}
+
+function Works({ health, now }: { health: Health; now: number }) {
+  const { works, running } = health;
+  if (works.length === 0) return null;
+  const rest = running - works.length;
+  return (
+    <ul
+      aria-label="動いている作業"
+      className={css({ mt: "0.75rem", pt: "0.5rem", borderTop: "1px solid token(colors.line)" })}
+    >
+      {askingFirst(works).map((work, i) => (
+        <Doing key={i} work={work} now={now} />
+      ))}
+      {rest > 0 && <li className={cx(item, sub)}>ほか {rest} 件</li>}
+    </ul>
+  );
+}
+
 function Processes({
   health,
   state,
   reported,
+  now,
 }: {
   health: Health;
   state: State;
   reported: boolean;
+  now: number;
 }) {
   const list = useMemo(() => processes(health, state, reported), [health, state, reported]);
   return (
     <Card title="プロセス">
       <Diagram list={list} />
+      {reported && state === "up" && <Works health={health} now={now} />}
     </Card>
   );
 }
@@ -179,7 +248,7 @@ function Status({ entry, now }: { entry: Entry; now: number }) {
           <Text>バージョンと件数は、まだ届いていません。</Text>
         </Card>
       )}
-      {health && <Processes health={health} state={state} reported={reported} />}
+      {health && <Processes health={health} state={state} reported={reported} now={now} />}
       <Errors errors={errors} />
     </>
   );

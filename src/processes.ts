@@ -1,5 +1,5 @@
 import { time } from "./format";
-import type { Health, State } from "./report";
+import type { Health, State, Work } from "./report";
 import type { Tone } from "./tone";
 
 export interface Look {
@@ -13,6 +13,7 @@ export interface Process {
   x: number;
   y: number;
   name: string;
+  title?: string;
   version?: string;
   look: Look;
   note?: string;
@@ -24,7 +25,7 @@ const MIDDLE = 110;
 const TOP = 28;
 const GAP = 82;
 const MOST = 3;
-const COLUMNS = { watch: 28, parent: 98, worker: 172, queue: 221, claude: 284 };
+const COLUMNS = { watch: 28, parent: 98, worker: 172, queue: 221, claude: 282 };
 
 const UP: Look = { tone: "good", label: "動作中", flows: true };
 const UNKNOWN: Look = { tone: "quiet", label: "不明" };
@@ -43,6 +44,34 @@ const WORKING: Look = { tone: "good", label: "", flows: true };
 const ASKING: Look = { tone: "ask", label: "許可待ち" };
 const QUEUED: Look = { tone: "info", label: "" };
 
+const KINDS = new Map([
+  ["dm", "DM"],
+  ["channel", "チャンネル"],
+  ["routine", "ルーティン"],
+  ["item", "承認の実行"],
+]);
+
+export function describe({ kind, name, item }: Work): string {
+  switch (kind) {
+    case "dm":
+      return "DM の会話";
+    case "channel":
+      return name ? `#${name} の依頼` : "チャンネルの依頼";
+    case "routine":
+      return name ? `ルーティン「${name}」` : "ルーティン";
+    case "item":
+      return item ? `承認の実行 #${item}` : "承認の実行";
+  }
+  return "そのほかの作業";
+}
+
+export const lookOf = ({ asking }: Work): Look => (asking ? ASKING : WORKING);
+
+export const askingFirst = (works: Work[]): Work[] => [
+  ...works.filter((w) => w.asking),
+  ...works.filter((w) => !w.asking),
+];
+
 const queue = (waiting: number, worker: string, y: number): Process => ({
   id: "queue",
   x: COLUMNS.queue,
@@ -53,17 +82,22 @@ const queue = (waiting: number, worker: string, y: number): Process => ({
   link: { from: worker, look: UP, plain: true },
 });
 
-function claudes({ running, permissions }: Health, from: string, y: number): Process[] {
-  const all = Math.max(running, Math.min(permissions, 1));
+function claudes({ running, permissions, works }: Health, from: string, y: number): Process[] {
+  const known = askingFirst(works);
+  const all = Math.max(running, Math.min(permissions, 1), known.length);
   const shown = Math.min(all, MOST);
   const top = Math.max(TOP, y - ((shown - 1) * GAP) / 2);
   return Array.from({ length: shown }, (_, i) => {
-    const look = i < permissions ? ASKING : WORKING;
+    const work = known[i];
+    const look = work ? lookOf(work) : i < permissions && !known.length ? ASKING : WORKING;
+    const name = (work && KINDS.get(work.kind)) ?? "claude";
+    const rest = i === shown - 1 ? all - shown : 0;
     return {
       id: `claude ${i + 1}`,
       x: COLUMNS.claude,
       y: top + i * GAP,
-      name: i === shown - 1 && all > shown ? `claude +${all - shown}` : "claude",
+      name: rest ? `${name} +${rest}` : name,
+      title: work && describe(work) + (rest ? ` ほか ${rest} 件` : ""),
       look,
       link: { from, look },
     };

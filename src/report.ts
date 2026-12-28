@@ -2,6 +2,7 @@ import * as v from "valibot";
 
 const MAX_TEXT = 100;
 const MAX_ERRORS = 20;
+const MAX_WORKS = 20;
 
 const text = v.pipe(
   v.fallback(v.string(), ""),
@@ -10,6 +11,26 @@ const text = v.pipe(
 const count = v.pipe(v.fallback(v.pipe(v.number(), v.safeInteger()), 0), v.toMinValue(0));
 
 const deploy = v.object({ state: text, version: text, at: text });
+
+const work = v.fallback(
+  v.pipe(
+    v.object({
+      kind: text,
+      name: text,
+      item: count,
+      started_at: text,
+      asking: v.fallback(v.boolean(), false),
+    }),
+    v.transform(({ started_at, ...rest }) => ({ ...rest, startedAt: started_at })),
+  ),
+  { kind: "", name: "", item: 0, startedAt: "", asking: false },
+);
+
+const works = v.pipe(
+  v.fallback(v.array(v.unknown()), []),
+  v.transform((list) => list.slice(0, MAX_WORKS)),
+  v.array(work),
+);
 
 const health = v.pipe(
   v.object({
@@ -22,6 +43,7 @@ const health = v.pipe(
     permissions: count,
     questions: count,
     items: count,
+    works,
   }),
   v.transform(({ supervisor_version, started_at, questions, items, ...rest }) => ({
     ...rest,
@@ -53,6 +75,7 @@ export type Report = v.InferOutput<typeof report>;
 export type State = Report["state"];
 export type Failure = Report["errors"][number];
 export type Health = NonNullable<Report["health"]>;
+export type Work = Health["works"][number];
 export type Deploy = NonNullable<Health["deploy"]>;
 
 export interface Entry {
@@ -64,6 +87,14 @@ export interface Snapshot {
   build: string;
   now: number;
   entry: Entry | null;
+}
+
+const ADDED = { works: [] as Work[] };
+
+export function fillStored(entry: Entry): Entry {
+  const { health: kept } = entry.report;
+  if (!kept) return entry;
+  return { ...entry, report: { ...entry.report, health: { ...ADDED, ...kept } } };
 }
 
 export function parseReport(input: string): Report | null {

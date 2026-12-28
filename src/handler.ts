@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { methodNotAllowed } from "hono/method-not-allowed";
 import { secureHeaders } from "hono/secure-headers";
 import { document } from "./document";
-import { type Entry, parseReport, type Snapshot } from "./report";
+import { type Entry, fillStored, parseReport, type Snapshot } from "./report";
 
 const MAX_BODY = 32 * 1024;
 const FRESH = "no-store, no-transform";
@@ -26,7 +26,9 @@ export interface Context {
 }
 
 async function snapshot({ latest, client, now }: Context): Promise<Snapshot> {
-  return { build: client.map((f) => f.path).join(" "), now, entry: (await latest.get()) ?? null };
+  const stored = await latest.get();
+  const entry = stored ? fillStored(stored) : null;
+  return { build: client.map((f) => f.path).join(" "), now, entry };
 }
 
 const app = new Hono<{ Bindings: Context }>();
