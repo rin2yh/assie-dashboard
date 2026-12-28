@@ -100,3 +100,16 @@ test("error-open", async () => {
   document.querySelector<HTMLElement>("tbody tr")?.click();
   await expect(page.getByRole("dialog")).toMatchScreenshot(`error-open-${SCHEME}`);
 });
+
+test("works-open", async () => {
+  document.documentElement.lang = "ja";
+  const report = parseReport(
+    JSON.stringify({ ...asking, health: { ...busy, running: 9, works: [...busy.works, dm] } }),
+  );
+  if (!report) throw new Error("no report");
+  const entry = { receivedAt: NOW, report };
+  await render(<App snapshot={{ build: "", now: NOW, entry }} stale={false} />);
+  document.querySelector("summary")?.click();
+  await expect.element(page.getByText("スクロールで続き")).toBeVisible();
+  await expect(document.querySelector("details")).toMatchScreenshot(`works-open-${SCHEME}`);
+});
