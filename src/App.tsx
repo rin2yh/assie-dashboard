@@ -135,7 +135,7 @@ function Counts({ health }: { health: Health }) {
   );
 }
 
-const cell = css({ py: "0.25rem", pr: "0.5rem", textAlign: "left", whiteSpace: "nowrap" });
+const cell = css({ py: "0.25rem", whiteSpace: "nowrap" });
 const small = css({ fontSize: "0.8rem" });
 
 function Handled({ status }: { status: FailureStatus }) {
@@ -213,9 +213,9 @@ function Errors({ errors }: { errors: Failure[] }) {
           >
             <thead className={cx(sub, small)}>
               <tr>
-                <th className={cx(cell, css({ width: "4rem" }))}>状態</th>
-                <th className={cx(cell, css({ width: "5.75rem" }))}>時刻</th>
-                <th className={cell}>内容</th>
+                <th className={cx(cell, css({ width: "4rem", textAlign: "left" }))}>状態</th>
+                <th className={cx(cell, css({ textAlign: "left" }))}>内容</th>
+                <th className={cx(cell, css({ width: "5.25rem", textAlign: "right" }))}>時刻</th>
               </tr>
             </thead>
             <tbody>
@@ -228,10 +228,7 @@ function Errors({ errors }: { errors: Failure[] }) {
                   <td className={cx(cell, small)}>
                     <Handled status={e.status} />
                   </td>
-                  <td className={cx(cell, sub, small)}>
-                    <time>{time(e.at)}</time>
-                  </td>
-                  <td className={cell}>
+                  <td className={cx(cell, css({ pr: "0.5rem" }))}>
                     <button
                       type="button"
                       aria-haspopup="dialog"
@@ -248,6 +245,9 @@ function Errors({ errors }: { errors: Failure[] }) {
                     >
                       {e.kind}
                     </button>
+                  </td>
+                  <td className={cx(cell, sub, small, css({ textAlign: "right" }))}>
+                    <time>{time(e.at)}</time>
                   </td>
                 </tr>
               ))}
