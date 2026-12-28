@@ -3,7 +3,7 @@ import { css, cx } from "../styled-system/css";
 import { ago, time } from "./format";
 import { Diagram } from "./Diagram";
 import { arrange, describe, lookOf, processes } from "./processes";
-import type { Entry, Failure, Health, Snapshot, State, Work } from "./report";
+import type { Entry, Failure, FailureStatus, Health, Snapshot, State, Work } from "./report";
 import { type Tone, toned } from "./tone";
 
 const QUIET_AFTER = 3 * 60 * 1000;
@@ -13,6 +13,13 @@ const STATES: Record<State, { tone: Tone; label: string; note: string }> = {
   up: { tone: "good", label: "動作中", note: "応答しています" },
   silent: { tone: "warn", label: "応答なし", note: "停止かどうかを確認中です" },
   down: { tone: "bad", label: "停止中", note: "再起動の結果は DM に届きます" },
+};
+
+const HANDLED: Record<FailureStatus, { tone: Tone; label: string }> = {
+  unchecked: { tone: "bad", label: "未確認" },
+  investigating: { tone: "warn", label: "調査中" },
+  fixing: { tone: "info", label: "対応中" },
+  resolved: { tone: "good", label: "✓ 解消済み" },
 };
 
 const sub = css({ color: "sub" });
@@ -127,6 +134,31 @@ function Counts({ health }: { health: Health }) {
   );
 }
 
+function Trouble({ failure: { at, kind, status } }: { failure: Failure }) {
+  const { tone, label } = HANDLED[status];
+  return (
+    <li
+      className={cx(
+        item,
+        css({ display: "flex", justifyContent: "space-between", gap: "0.75rem" }),
+      )}
+    >
+      <span className={cx(status === "resolved" && sub, css({ minWidth: "0" }))}>
+        <time className={sub}>{time(at)}</time>
+        {` ${kind}`}
+      </span>
+      <span
+        className={cx(
+          toned({ tone }),
+          css({ flex: "none", fontSize: "0.8rem", lineHeight: "1.6rem", fontWeight: "700" }),
+        )}
+      >
+        {label}
+      </span>
+    </li>
+  );
+}
+
 function Errors({ errors }: { errors: Failure[] }) {
   return (
     <Card title="最近のエラー">
@@ -139,10 +171,7 @@ function Errors({ errors }: { errors: Failure[] }) {
         <ul>
           {errors.length === 0 && <li className={item}>ありません</li>}
           {errors.toReversed().map((e, i) => (
-            <li key={i} className={item}>
-              <time className={sub}>{time(e.at)}</time>
-              {` ${e.kind}`}
-            </li>
+            <Trouble key={i} failure={e} />
           ))}
         </ul>
       </div>

@@ -18,8 +18,22 @@ test("足りない項目や形の違う項目は、空の値で補う", () => {
     works: [],
   });
   expect(parse({ errors: [null, { kind: "a" }] })?.errors).toEqual([
-    { at: "", kind: "" },
-    { at: "", kind: "a" },
+    { at: "", kind: "", status: "unchecked" },
+    { at: "", kind: "a", status: "unchecked" },
+  ]);
+});
+
+test("エラーの状態は、届かないか知らない値なら未確認にする", () => {
+  const statuses = ["unchecked", "investigating", "fixing", "resolved", "new", 1, undefined];
+  const errors = statuses.map((status) => ({ at: "t", kind: "a", status }));
+  expect(parse({ errors })?.errors.map((e) => e.status)).toEqual([
+    "unchecked",
+    "investigating",
+    "fixing",
+    "resolved",
+    "unchecked",
+    "unchecked",
+    "unchecked",
   ]);
 });
 

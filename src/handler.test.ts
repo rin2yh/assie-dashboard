@@ -83,6 +83,22 @@ test("作業の一覧が届く前に残した状態も、そのまま出す", as
   expect(html).not.toContain("動いている作業");
 });
 
+const labels = (html: string) =>
+  [...html.matchAll(/<\/time>[^<]*<\/span><span[^>]*>([^<]*)<\/span>/g)].map((m) => m[1]);
+
+test("エラーの状態を文字で出し、状態のない前の記録は未確認にする", async () => {
+  const latest = memory();
+  await send(post(JSON.stringify(REPORT)), latest);
+  expect(labels(await (await send(get(), latest)).text())).toEqual([
+    "未確認",
+    "調査中",
+    "対応中",
+    "✓ 解消済み",
+  ]);
+  for (const e of (await latest.get())?.report.errors ?? []) Reflect.deleteProperty(e, "status");
+  expect(labels(await (await send(get(), latest)).text())).toEqual(Array(4).fill("未確認"));
+});
+
 test("報告が途切れたら、動作中とは出さない", async () => {
   expect(await shown(REPORT, 3 * 60000)).toContain('">動作中</div>');
   const html = await shown(REPORT, 3 * 60000 + 1);
@@ -189,7 +205,7 @@ test("エラーは新しい順に、すべて出す", async () => {
     kind: `e${i + 1}`,
   }));
   const html = await shown({ ...REPORT, errors });
-  const kinds = [...html.matchAll(/<\/time> e(\d+)<\/li>/g)].map((m) => Number(m[1]));
+  const kinds = [...html.matchAll(/<\/time> e(\d+)<\/span>/g)].map((m) => Number(m[1]));
   expect(kinds).toEqual(Array.from({ length: 20 }, (_, i) => 20 - i));
 });
 
