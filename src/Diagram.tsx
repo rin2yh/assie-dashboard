@@ -28,7 +28,9 @@ const handles = (half: number) => [
 ];
 const counted = (count = 0) => (count > 99 ? "99+" : String(count));
 const widthOf = (value: string) => 12 + value.length * 6;
-const BOUNDS = { x: 0, y: 0, width: 320, height: 256 };
+const WIDTH = 320;
+const HEIGHT = 256;
+const BELOW = 60;
 const ZOOM = { min: 0.1, max: 4 };
 
 type ProcessNode = Node<{ process: Process }, "process" | "queue">;
@@ -36,8 +38,14 @@ type LinkEdge = Edge<{ look: Look; plain?: boolean }, "link">;
 
 const subscribe = () => () => {};
 const short = (v: string) => (v.length > 8 ? `${v.slice(0, 7)}…` : v);
-const summary = ({ name, title = name, version, look, note, waiting }: Process) =>
-  [title, version, look.label, note, waiting ? `${waiting} 件` : ""].filter(Boolean).join(" ");
+const pieces = (count = 0) => (count ? `${count} 件` : "");
+export const summary = (process: Process) => {
+  const { name, title = name, count, version, look, asking, note, waiting } = process;
+  return [title, pieces(count), version, look.label, pieces(asking), note, pieces(waiting)]
+    .filter(Boolean)
+    .join(" ");
+};
+export const heightOf = (list: Process[]) => Math.max(HEIGHT, ...list.map(({ y }) => y + BELOW));
 
 function Handles({ half }: { half: number }) {
   return handles(half).map(({ type, position, x, y }) => (
@@ -82,6 +90,18 @@ const icons = new Map([
   ["claude", <Prompt key="claude" />],
 ]);
 
+function Pill({ value, box, label }: { value: string; box: string; label: string }) {
+  const width = widthOf(value);
+  return (
+    <>
+      <rect className={box} x={-width / 2} y={-9} width={width} height={18} rx={9} />
+      <text className={cx(label, css({ fontWeight: "700" }))} y={4}>
+        {value}
+      </text>
+    </>
+  );
+}
+
 function Queue({ data: { process } }: NodeProps<ProcessNode>) {
   const value = counted(process.waiting);
   const half = widthOf(value) / 2;
@@ -102,17 +122,7 @@ function Queue({ data: { process } }: NodeProps<ProcessNode>) {
         viewBox={`${-RADIUS} ${-RADIUS} ${SIZE} ${SIZE}`}
       >
         <title>{summary(process)}</title>
-        <rect
-          className={css({ fill: "info" })}
-          x={-half}
-          y={-9}
-          width={half * 2}
-          height={18}
-          rx={9}
-        />
-        <text className={css({ fill: "card" })} y={4}>
-          {value}
-        </text>
+        <Pill value={value} box={css({ fill: "info" })} label={css({ fill: "card" })} />
         <text
           className={css({
             fill: "info",
@@ -121,6 +131,7 @@ function Queue({ data: { process } }: NodeProps<ProcessNode>) {
             strokeWidth: "3",
             paintOrder: "stroke",
           })}
+          x={-5}
           y={21}
         >
           {process.name}
@@ -131,7 +142,7 @@ function Queue({ data: { process } }: NodeProps<ProcessNode>) {
 }
 
 function Circle({ data: { process } }: NodeProps<ProcessNode>) {
-  const { id, name, version = "", look, note } = process;
+  const { id, name, version = "", look, note, count } = process;
   const lost = look.tone === "quiet" || look.tone === "bad";
   return (
     <>
@@ -193,6 +204,15 @@ function Circle({ data: { process } }: NodeProps<ProcessNode>) {
         >
           {note}
         </text>
+        {count && (
+          <g transform="translate(17 -17)">
+            <Pill
+              value={counted(count)}
+              box={css({ fill: "card", stroke: "currentColor", strokeWidth: "2" })}
+              label={css({ fill: "currentColor" })}
+            />
+          </g>
+        )}
       </svg>
     </>
   );
@@ -218,7 +238,7 @@ function Link({ data, markerEnd, ...ends }: EdgeProps<LinkEdge>) {
           css({
             strokeWidth: "2",
             strokeOpacity: moves ? "0.35" : "0.8",
-            strokeDasharray: flows ? undefined : "2 6",
+            strokeDasharray: flows ? undefined : data.plain ? "2 4" : "2 6",
           }),
         )}
         d={path}
@@ -278,7 +298,7 @@ export function toEdges(list: Process[]): LinkEdge[] {
   );
 }
 
-function Flow({ list }: { list: Process[] }) {
+function Flow({ list, bottom }: { list: Process[]; bottom: number }) {
   const nodes = useMemo(() => toNodes(list), [list]);
   const edges = useMemo(() => toEdges(list), [list]);
   const width = useViewportStore((s) => s.width);
@@ -309,7 +329,14 @@ function Flow({ list }: { list: Process[] }) {
       edges={edges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
-      viewport={getViewportForBounds(BOUNDS, width, height, ZOOM.min, ZOOM.max, 0)}
+      viewport={getViewportForBounds(
+        { x: 0, y: 0, width: WIDTH, height: bottom },
+        width,
+        height,
+        ZOOM.min,
+        ZOOM.max,
+        0,
+      )}
       minZoom={ZOOM.min}
       maxZoom={ZOOM.max}
       attributionPosition="bottom-left"
@@ -348,8 +375,10 @@ export function Diagram({ list }: { list: Process[] }) {
     () => true,
     () => false,
   );
+  const bottom = heightOf(list);
   return (
     <div
+      style={hydrated ? { aspectRatio: `${WIDTH} / ${bottom}` } : undefined}
       className={css({
         aspectRatio: "320 / 256",
         _motionReduce: { "& *": { animation: "none!", transition: "none!" } },
@@ -357,7 +386,7 @@ export function Diagram({ list }: { list: Process[] }) {
     >
       {hydrated ? (
         <ReactFlowProvider>
-          <Flow list={list} />
+          <Flow list={list} bottom={bottom} />
         </ReactFlowProvider>
       ) : (
         <List list={list} />

@@ -55,6 +55,12 @@ test("作業は形の違う項目を空の値で補い、はじめの 20 件だ�
   });
 });
 
+test("作業が 20 件より多くても、許可待ちのものは残す", () => {
+  const list = Array.from({ length: 22 }, (_, i) => ({ item: i + 1, asking: i === 21 }));
+  const kept = works(list)?.map(({ item }) => item);
+  expect(kept).toEqual([22, ...Array.from({ length: 19 }, (_, i) => i + 1)]);
+});
+
 test("質問と未対応の項目は、合わせて返事待ちに数える", () => {
   expect(parse({ health: { unanswered: 9, questions: 1, items: 2 } })?.health?.unanswered).toBe(3);
 });

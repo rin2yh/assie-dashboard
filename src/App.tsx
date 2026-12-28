@@ -7,6 +7,7 @@ import type { Entry, Failure, FailureStatus, Health, Snapshot, State, Work } fro
 import { type Tone, toned } from "./tone";
 
 const QUIET_AFTER = 3 * 60 * 1000;
+const SHOWN_WORKS = 5;
 
 const STATES: Record<State, { tone: Tone; label: string; note: string }> = {
   up: { tone: "good", label: "動作中", note: "応答しています" },
@@ -202,26 +203,18 @@ function Doing({ work, now }: { work: Work; now: number }) {
           }),
         )}
       />
-      <div
-        className={css({
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-          columnGap: "0.75rem",
-          minWidth: "0",
-        })}
-      >
-        <span className={css({ fontSize: "0.9rem", overflowWrap: "anywhere", lineClamp: "2" })}>
+      <div className={css({ minWidth: "0" })}>
+        <p className={css({ fontSize: "0.9rem", lineHeight: "1.4rem", truncate: true })}>
           {describe(work)}
-        </span>
-        <span className={css({ ml: "auto", fontSize: "0.8rem", lineHeight: "1.45rem" })}>
+        </p>
+        <p className={css({ height: "1.2rem", fontSize: "0.8rem", lineHeight: "1.2rem" })}>
           {label && (
             <span className={cx(toned({ tone }), css({ fontWeight: "700", mr: "0.5rem" }))}>
               {label}
             </span>
           )}
           {!Number.isNaN(started) && <span className={sub}>{ago(now - started)}に開始</span>}
-        </span>
+        </p>
       </div>
     </li>
   );
@@ -232,15 +225,28 @@ function Works({ health, now }: { health: Health; now: number }) {
   const { works, total } = arrange(health);
   const rest = total - works.length;
   return (
-    <ul
-      aria-label="動いている作業"
+    <div
       className={css({ mt: "0.75rem", pt: "0.5rem", borderTop: "1px solid token(colors.line)" })}
     >
-      {works.map((work, i) => (
-        <Doing key={i} work={work} now={now} />
-      ))}
-      {rest > 0 && <li className={cx(item, sub)}>ほか {rest} 件</li>}
-    </ul>
+      <div
+        className={css({ maxHeight: "15.5rem", overflowY: "auto" })}
+        tabIndex={0}
+        role="region"
+        aria-label="動いている作業"
+      >
+        <ul>
+          {works.map((work, i) => (
+            <Doing key={i} work={work} now={now} />
+          ))}
+          {rest > 0 && <li className={cx(item, sub)}>ほか {rest} 件</li>}
+        </ul>
+      </div>
+      {works.length + Number(rest > 0) > SHOWN_WORKS && (
+        <p className={cx(sub, css({ mt: "0.25rem", fontSize: "0.8rem", textAlign: "right" }))}>
+          全 {total} 件（スクロールで続き）
+        </p>
+      )}
+    </div>
   );
 }
 

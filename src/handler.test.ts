@@ -172,7 +172,8 @@ test("スクリプトが動かなくても、それぞれのプロセスの状�
     "順番待ち 2 件",
     "承認の実行 #83 許可待ち",
     "ルーティン「問い合わせメール」",
-    "#core-general の依頼 ほか 1 件",
+    "#core-general の依頼",
+    "DM の会話",
   ];
   expect(await nodes()).toEqual([...up, "ワーカー v0.8.0 動作中 12/24 19:12 起動", ...claude]);
   expect(await nodes({ state: "preparing", at })).toEqual([
